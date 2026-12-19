@@ -1136,24 +1136,8 @@ window.LSX = window.LSX || {};
         ctx.fillRect(px + TILE, py, 6, TILE);
       }
 
-      // Varied warm terracotta watercolor brick texture (deterministic mirror/crop per tile)
-      const hash = (x * 31 + y * 17) & 3;
-      ctx.save();
-      ctx.translate(px + TILE / 2, py + TILE / 2);
-      if (hash === 1) ctx.scale(-1, 1);
-      else if (hash === 2) ctx.scale(1, -1);
-      else if (hash === 3) ctx.scale(-1, -1);
-      ctx.drawImage(imgs.tileBrickWall, -TILE / 2, -TILE / 2, TILE, TILE);
-      ctx.restore();
-
-      // Subtle warm/cool tint variation so walls feel hand-painted, not copy-pasted
-      if (hash === 1 || hash === 3) {
-        ctx.fillStyle = 'rgba(40, 22, 14, 0.14)';
-        ctx.fillRect(px, py, TILE, TILE);
-      } else if (hash === 2) {
-        ctx.fillStyle = 'rgba(255, 220, 185, 0.08)';
-        ctx.fillRect(px, py, TILE, TILE);
-      }
+      // Seamless 4-way tileable warm sandstone watercolor brick wall (no mirroring so mortar & snow align!)
+      ctx.drawImage(imgs.tileBrickWall, px, py, TILE, TILE);
 
       // Connected cream snow trim + sepia ink edge ONLY on exposed borders (true continuous walls!)
       ctx.strokeStyle = '#331c10';
