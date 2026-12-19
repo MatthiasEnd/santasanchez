@@ -4,7 +4,7 @@
   "description": "Hand-painted watercolor Christmas rooftop puzzle game!",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#111a2d",
   "theme_color": "#1e2c46",
