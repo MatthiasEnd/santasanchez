@@ -53,42 +53,44 @@ window.LSX = window.LSX || {};
       this.lastSnowCheck = 0;
       this.particles = [];
       this.dpr = 1;
-      this.camZoom = 1;
+      this.cssW = W;
+      this.cssH = H;
+      this.viewScale = 1;
       this.camX = 0;
       this.camY = 0;
-      this.cachedRectW = W;
-      this.cachedRectH = H;
       this.lastRectCheck = 0;
       this.setupHiDpi();
     }
 
-    getTargetZoom() {
+    syncViewportSize(force) {
       const now = performance.now();
-      if (now - this.lastRectCheck > 250) {
-        const rect = this.canvas.getBoundingClientRect();
-        if (rect.width > 10 && rect.height > 10) {
-          this.cachedRectW = rect.width;
-          this.cachedRectH = rect.height;
-        }
-        this.lastRectCheck = now;
+      if (!force && now - this.lastRectCheck < 180) return;
+      this.lastRectCheck = now;
+      const rect = this.canvas.getBoundingClientRect();
+      if (rect.width > 10 && rect.height > 10) {
+        this.cssW = rect.width;
+        this.cssH = rect.height;
+      } else {
+        this.cssW = W;
+        this.cssH = H;
       }
-      const w = this.cachedRectW;
-      const h = this.cachedRectH;
-      // Full 14x9 overview on desktop & larger tablets
-      if (w >= 820 && h >= 480) return 1;
-      // Smoothly zoom in on small phones so each tile stays comfortably tappable (~66 CSS px)
-      const baseTilePx = w / COLS;
-      const idealZoom = 66 / Math.max(20, baseTilePx);
-      return Math.max(1, Math.min(1.65, idealZoom));
+      // "cover" scale: fills 100% of ANY display aspect ratio with crisp square tiles (zero black bars, zero stretch!)
+      this.viewScale = Math.max(this.cssW / W, this.cssH / H);
+    }
+
+    getViewBounds() {
+      const sc = this.viewScale || 1;
+      return {
+        viewW: Math.min(W, this.cssW / sc),
+        viewH: Math.min(H, this.cssH / sc),
+      };
     }
 
     snapCamera() {
       const s = this.state;
       if (!s) return;
-      this.lastRectCheck = 0;
-      this.camZoom = this.getTargetZoom();
-      const viewW = W / this.camZoom;
-      const viewH = H / this.camZoom;
+      this.syncViewportSize(true);
+      const { viewW, viewH } = this.getViewBounds();
       const pcx = s.player.x + TILE / 2;
       const pcy = s.player.y + TILE / 2;
       this.camX = Math.max(0, Math.min(W - viewW, pcx - viewW / 2));
@@ -98,27 +100,22 @@ window.LSX = window.LSX || {};
     updateCamera(dtSec) {
       const s = this.state;
       if (!s) return;
-      const targetZoom = this.getTargetZoom();
-      const zAlpha = 1 - Math.exp(-7 * dtSec);
-      this.camZoom += (targetZoom - this.camZoom) * zAlpha;
-      if (Math.abs(targetZoom - this.camZoom) < 0.002) this.camZoom = targetZoom;
-
-      const viewW = W / this.camZoom;
-      const viewH = H / this.camZoom;
+      this.syncViewportSize(false);
+      const { viewW, viewH } = this.getViewBounds();
       const pcx = s.player.x + TILE / 2;
       const pcy = s.player.y + TILE / 2;
       const targetX = Math.max(0, Math.min(W - viewW, pcx - viewW / 2));
       const targetY = Math.max(0, Math.min(H - viewH, pcy - viewH / 2));
-      const cAlpha = 1 - Math.exp(-9 * dtSec);
+      const cAlpha = 1 - Math.exp(-10 * dtSec);
       this.camX += (targetX - this.camX) * cAlpha;
       this.camY += (targetY - this.camY) * cAlpha;
     }
 
     screenToWorld(normX, normY) {
-      const z = this.camZoom || 1;
+      const { viewW, viewH } = this.getViewBounds();
       return {
-        x: this.camX + normX * (W / z),
-        y: this.camY + normY * (H / z),
+        x: this.camX + normX * viewW,
+        y: this.camY + normY * viewH,
       };
     }
 
@@ -138,11 +135,14 @@ window.LSX = window.LSX || {};
     }
 
     setupHiDpi() {
+      this.syncViewportSize(false);
       const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
-      if (this.dpr === dpr && this.canvas.width === Math.round(W * dpr)) return;
+      const pw = Math.round(this.cssW * dpr);
+      const ph = Math.round(this.cssH * dpr);
+      if (this.dpr === dpr && this.canvas.width === pw && this.canvas.height === ph) return;
       this.dpr = dpr;
-      this.canvas.width = Math.round(W * dpr);
-      this.canvas.height = Math.round(H * dpr);
+      this.canvas.width = pw;
+      this.canvas.height = ph;
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       this.ctx.imageSmoothingEnabled = true;
       this.ctx.imageSmoothingQuality = 'high';
@@ -1184,18 +1184,18 @@ window.LSX = window.LSX || {};
       const imgs = window.LSX.images;
       if (!s) return;
 
+      const cw = this.cssW;
+      const ch = this.cssH;
+      const sc = this.viewScale || 1;
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.clearRect(0, 0, W, H);
+      ctx.clearRect(0, 0, cw, ch);
 
-      // Apply smooth mobile auto-zoom camera transform
-      const z = this.camZoom || 1;
+      // Apply exact full-bleed "cover" camera transform (square tiles, ZERO black bars, ZERO stretching!)
       ctx.save();
-      if (z > 1.001) {
-        ctx.scale(z, z);
-        ctx.translate(-this.camX, -this.camY);
-      }
+      ctx.scale(sc, sc);
+      ctx.translate(-this.camX, -this.camY);
 
       // 1. Floor tiles (RICH DARK SLATE ROOF so white snowstorm & colorful sprites POP!)
       for (let y = 0; y < ROWS; y++) {
@@ -1480,25 +1480,25 @@ window.LSX = window.LSX || {};
       ctx.drawImage(this.lightCanvas, 0, 0, W, H);
       ctx.restore(); // Exit camera transform so vignette & banners frame the screen cleanly
 
-      // Cozy twilight storybook edge vignette
-      const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, W * 0.65);
+      // Cozy twilight storybook edge vignette in SCREEN space (fills full phone display!)
+      const vig = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.42, cw / 2, ch / 2, Math.max(cw, ch) * 0.65);
       vig.addColorStop(0, 'rgba(15, 23, 42, 0)');
       vig.addColorStop(1, s.drunk ? 'rgba(153, 27, 27, 0.34)' : 'rgba(15, 23, 42, 0.32)');
       ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(0, 0, cw, ch);
 
-      // Caught banner
+      // Caught banner centered in SCREEN space
       if (s.deadReason) {
         const lang = window.LSX.storage.get().lang;
         const msg = window.LSX.t(lang, s.deadReason === 'dog' ? 'hud.caughtDog' : 'hud.caughtLaser');
         ctx.save();
-        ctx.font = 'bold 54px Almendra, Georgia, serif';
+        ctx.font = `bold ${Math.round(Math.min(cw, ch) * 0.11)}px Almendra, Georgia, serif`;
         ctx.textAlign = 'center';
         ctx.lineWidth = 7;
         ctx.strokeStyle = '#1e1b2e';
-        ctx.strokeText(msg, W / 2, H / 2 + 12);
+        ctx.strokeText(msg, cw / 2, ch / 2 + 12);
         ctx.fillStyle = '#fca5a5';
-        ctx.fillText(msg, W / 2, H / 2 + 12);
+        ctx.fillText(msg, cw / 2, ch / 2 + 12);
         ctx.restore();
       }
     }

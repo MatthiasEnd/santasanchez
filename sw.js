@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lucky-sanchez-xmas-v29';
+const CACHE_NAME = 'lucky-sanchez-xmas-v30';
 const PRECACHE = [
   './',
   './index.html',
@@ -102,7 +102,7 @@ self.addEventListener('fetch', (e) => {
   const isCode = e.request.mode === 'navigate' || /\.(html|css|js|json)$/i.test(url.pathname);
   if (isCode) {
     e.respondWith(
-      fetch(e.request)
+      fetch(e.request, { cache: 'no-store' })
         .then((res) => {
           if (res && res.status === 200 && res.type === 'basic') {
             const copy = res.clone();

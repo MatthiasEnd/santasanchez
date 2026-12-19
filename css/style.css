@@ -87,6 +87,7 @@ html, body {
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: cover;
   pointer-events: none;
   z-index: 1;
 }
@@ -1263,13 +1264,33 @@ html, body {
     padding: 0;
   }
   #stage {
-    width: min(
-      100vw,
-      calc(100dvh * 1.418)
-    );
-    height: min(100dvh, calc(100vw / 1.418));
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    aspect-ratio: auto;
     border-radius: 0;
     box-shadow: none;
+  }
+  .top-bar {
+    right: max(12px, env(safe-area-inset-right));
+    top: max(10px, env(safe-area-inset-top));
+  }
+  .game-top-bar {
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    top: max(8px, env(safe-area-inset-top));
+  }
+  .hud-bar {
+    height: 52px;
+    min-height: 48px;
+    padding: 2px max(34px, env(safe-area-inset-right)) 7px max(34px, env(safe-area-inset-left));
+  }
+  .menu-hero {
+    padding: 20px max(24px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  }
+  .menu-santa-wrap {
+    flex: 0 0 38%;
+    padding-left: 6%;
   }
   .controls-hint {
     display: none;
@@ -1310,13 +1331,14 @@ html, body {
     font-size: 13px;
   }
   .screen-header {
-    padding: 6px 12px;
+    padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
   }
   .instr-body {
     padding: 6px 12px 8px;
   }
   .instr-sheet {
-    padding: 9.8cqw 10.6cqw 11.2cqw;
+    width: min(92%, 680px);
+    padding: 42px 62px 46px;
     gap: 4px;
   }
   .instr-banner {
