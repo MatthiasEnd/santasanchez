@@ -106,7 +106,7 @@ window.LSX = window.LSX || {};
 
   const LOOKAHEAD = 0.24;
   const SLICE = 0.12;
-  const TICK_MS = 85;
+  const TICK_MS = 45;
 
   let timer = null;
   let currentTrackName = null; // 'menu' | 'game' | null
@@ -217,15 +217,15 @@ window.LSX = window.LSX || {};
     const now = ctx.currentTime;
     const windowEnd = now + LOOKAHEAD;
 
-    // Ensure gain is at target volume whenever playing (prevents silent track after suspend/resume)
+    // Ensure gain is immediately at target volume when playing (no sluggish fade-in on start)
     const targetVol = currentTrackName === 'menu' ? 0.72 : 0.68;
-    if (out.gain.value < targetVol * 0.5) {
+    if (out.gain.value < targetVol * 0.85) {
       out.gain.cancelScheduledValues(now);
-      out.gain.setTargetAtTime(targetVol, now, 0.12);
+      out.gain.setValueAtTime(targetVol, now);
     }
 
     if (scheduledUpTo < now - 0.1 || scheduledUpTo === 0) {
-      startTime = now + 0.04;
+      startTime = now + 0.01;
       scheduledUpTo = startTime;
     }
 
@@ -294,11 +294,18 @@ window.LSX = window.LSX || {};
     }
     const ctx = window.LSX.getAudioContext ? window.LSX.getAudioContext() : null;
     if (!ctx) return;
-    startTime = ctx.currentTime + 0.05;
+    startTime = ctx.currentTime + 0.01;
     scheduledUpTo = startTime;
     if (!timer) timer = setInterval(tick, TICK_MS);
     setTargetGain(target === 'menu' ? 0.72 : 0.68);
     tick();
+  }
+
+  function onResumed() {
+    if (currentTrackName && window.LSX.storage.get().sound && !document.hidden) {
+      if (!timer) timer = setInterval(tick, TICK_MS);
+      tick();
+    }
   }
 
   function start(trackName) {
@@ -325,5 +332,5 @@ window.LSX = window.LSX || {};
     else sync();
   });
 
-  window.LSX.music = { start, stop, setTrack, sync };
+  window.LSX.music = { start, stop, setTrack, sync, onResumed };
 })();

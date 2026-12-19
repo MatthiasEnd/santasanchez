@@ -100,7 +100,12 @@ window.LSX = window.LSX || {};
   function safeResume(ctx) {
     if (!ctx || ctx.state === 'running' || resumePending) return;
     resumePending = true;
-    ctx.resume().catch(() => {}).finally(() => { resumePending = false; });
+    ctx.resume()
+      .then(() => {
+        if (window.LSX.music && window.LSX.music.onResumed) window.LSX.music.onResumed();
+      })
+      .catch(() => {})
+      .finally(() => { resumePending = false; });
   }
 
   function unlockAudio() {

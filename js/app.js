@@ -506,6 +506,8 @@
   ['pointerdown', 'click', 'keydown', 'touchend'].forEach((ev) =>
     window.addEventListener(ev, ensureMusicOnGesture, { passive: true })
   );
+  // Attempt immediate start on load (plays right away where autoplay is allowed; falls back to first gesture)
+  ensureMusicOnGesture();
 
   LSX.loadAssets().then(() => applyTranslations());
   applyTranslations();
