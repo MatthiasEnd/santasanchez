@@ -443,6 +443,70 @@ html, body {
   text-shadow: 0 2px 10px rgba(8, 12, 24, 0.85);
 }
 
+/* LEVEL SELECT — 4-Chapter Rooftop Selector Tabs */
+.chapter-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 14px 2px;
+  flex-wrap: nowrap;
+  z-index: 4;
+}
+
+.chapter-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(24, 22, 26, 0.72);
+  color: #f3e6c8;
+  border: 1.5px solid rgba(229, 187, 102, 0.42);
+  border-radius: 12px;
+  padding: 5px 14px;
+  min-width: 0;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 3px 10px rgba(4, 8, 18, 0.4);
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  touch-action: manipulation;
+}
+
+.chapter-tab.locked {
+  opacity: 0.65;
+}
+
+.chapter-tab.active {
+  background: url("../assets/ui/btn_secondary.png") center / 100% 100% no-repeat;
+  color: #3a2212;
+  border-color: transparent;
+  padding: 7px 18px;
+  text-shadow: 0 1px 0 rgba(255, 250, 235, 0.72);
+  filter: drop-shadow(0 4px 10px rgba(4, 8, 18, 0.55));
+}
+
+.chapter-tab-title {
+  font-family: var(--font-display);
+  font-size: clamp(11px, 1.45cqw, 14px);
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+
+.chapter-tab-stars {
+  font-family: var(--font-body);
+  font-size: clamp(10px, 1.15cqw, 12px);
+  font-weight: 600;
+  opacity: 0.88;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+
+.chapter-tab.active .chapter-tab-stars {
+  color: #7c4a16;
+  opacity: 1;
+}
+
 /* LEVEL SELECT — Rooftop Path Map! */
 .levels-map {
   position: relative;

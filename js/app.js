@@ -16,6 +16,7 @@
   const winModal = document.getElementById('win-modal');
 
   let activeScreen = 'menu';
+  let activeChapter = 0;
   let returnFromSub = 'menu';
   let hintTimeout = null;
   let lastWinInfo = null;
@@ -49,7 +50,16 @@
     Object.entries(screens).forEach(([k, el]) => el.classList.toggle('active', k === name));
     activeScreen = name;
     applyTranslations();
-    if (name === 'levels') renderLevels();
+    if (name === 'levels') {
+      const save = LSX.storage.get();
+      let nextIdx = 0;
+      for (let i = 0; i < window.LSX_LEVELS.length; i++) {
+        if (save.unlocked[i] && !save.stars[i]) { nextIdx = i; break; }
+        if (save.unlocked[i]) nextIdx = i;
+      }
+      activeChapter = Math.floor(nextIdx / 6);
+      renderLevels();
+    }
     if (name === 'game') {
       engine.start();
       syncPauseState();
@@ -134,25 +144,66 @@
   }
 
   const MAP_NODE_POS = [
-    { x: 12.3, y: 71.3 },
-    { x: 31.8, y: 33.3 },
-    { x: 51.9, y: 68.5 },
-    { x: 68.0, y: 24.5 },
-    { x: 84.0, y: 50.5 },
-    { x: 82.0, y: 79.5 },
+    { x: 11.5, y: 66 },
+    { x: 26.5, y: 27 },
+    { x: 42.0, y: 66 },
+    { x: 57.5, y: 27 },
+    { x: 73.0, y: 66 },
+    { x: 88.5, y: 27 },
   ];
+
+  const PER_CHAPTER = 6;
+  const CHAPTER_LABELS = {
+    de: ['1–6 Erste Dächer', '7–12 Eis & Lichter', '13–18 Wachhunde', '19–24 Finale'],
+    en: ['1–6 First Roofs', '7–12 Ice & Lights', '13–18 Hounds', '19–24 Finale'],
+  };
 
   function renderLevels() {
     const grid = document.getElementById('levels-grid');
+    const tabsEl = document.getElementById('chapter-tabs');
     const save = LSX.storage.get();
-    grid.innerHTML = '';
+    const totalChapters = Math.ceil(window.LSX_LEVELS.length / PER_CHAPTER);
+    if (activeChapter >= totalChapters) activeChapter = totalChapters - 1;
+    if (activeChapter < 0) activeChapter = 0;
 
-    for (let idx = 0; idx < window.LSX_LEVELS.length; idx++) {
+    // Render chapter selector pills
+    if (tabsEl) {
+      tabsEl.innerHTML = '';
+      const labels = CHAPTER_LABELS[save.lang] || CHAPTER_LABELS.en;
+      for (let c = 0; c < totalChapters; c++) {
+        const start = c * PER_CHAPTER;
+        const end = Math.min(start + PER_CHAPTER, window.LSX_LEVELS.length);
+        let earned = 0;
+        let chUnlocked = false;
+        for (let i = start; i < end; i++) {
+          earned += save.stars[i] || 0;
+          if (save.unlocked[i]) chUnlocked = true;
+        }
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chapter-tab' + (c === activeChapter ? ' active' : '') + (chUnlocked ? '' : ' locked');
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', c === activeChapter ? 'true' : 'false');
+        const labelText = labels[c] || `${start + 1}–${end}`;
+        btn.innerHTML = `<span class="chapter-tab-title">${labelText}</span><span class="chapter-tab-stars">★ ${earned}/${(end - start) * 3}</span>`;
+        btn.addEventListener('click', () => {
+          activeChapter = c;
+          renderLevels();
+        });
+        tabsEl.appendChild(btn);
+      }
+    }
+
+    grid.innerHTML = '';
+    const startIdx = activeChapter * PER_CHAPTER;
+    const endIdx = Math.min(startIdx + PER_CHAPTER, window.LSX_LEVELS.length);
+
+    for (let idx = startIdx; idx < endIdx; idx++) {
       const lv = window.LSX_LEVELS[idx];
       const unlocked = Boolean(save.unlocked[lv.id]);
       const stars = save.stars[lv.id] || 0;
       const best = save.bestMoves[lv.id];
-      const pos = MAP_NODE_POS[idx] || { x: 15 + idx * 14, y: 50 };
+      const pos = MAP_NODE_POS[idx - startIdx] || { x: 15 + (idx - startIdx) * 14, y: 50 };
 
       const card = document.createElement('button');
       card.type = 'button';
