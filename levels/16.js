@@ -15,7 +15,7 @@ window.LSX_REGISTER_LEVEL({
     XXXXXXXXXXXXXX
     XS-l--*P---tZX
     XPPPR-RP--IPPX
-    XP+----V+---PX
+    XP+----V+--*PX
     XO--P+------PX
     XP--##-P-*I-PX
     XPP--#-H--PPPX
