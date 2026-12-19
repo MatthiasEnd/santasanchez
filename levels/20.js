@@ -6,10 +6,10 @@ window.LSX_REGISTER_LEVEL({
   chapter: 4,
   par: 108,
   difficulty: "Master",
-  name: { de: "20. Die Bruchschleuse", en: "20. The Shattered Airlock" },
+  name: { de: "20. Die Falltür-Schleuse", en: "20. The Trapdoor Airlock" },
   hint: {
-    de: "Ein blauer Schalter wartet hinter dem roten Tor, der andere davor: und jeder rissige Schritt zählt.",
-    en: "One blue switch waits behind the red gate, the other in front of it: and every cracked step counts.",
+    de: "Ein blauer Schalter wartet hinter dem roten Tor, der andere davor: und jede Falltür zählt.",
+    en: "One blue switch waits behind the red gate, the other in front of it: and every trapdoor counts.",
   },
   map: `
     XXXXXXXXXXXXXX

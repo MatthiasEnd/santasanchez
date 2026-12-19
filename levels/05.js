@@ -6,10 +6,10 @@ window.LSX_REGISTER_LEVEL({
   chapter: 1,
   par: 34,
   difficulty: "Medium",
-  name: { de: "5. Dünner Schnee", en: "5. Thin Snow" },
+  name: { de: "5. Die Falltür", en: "5. The Trapdoor" },
   hint: {
-    de: "Rissiger Schnee hält nur einmal: nimm das Geschenk mit über die Brücke, sonst bist du abgeschnitten.",
-    en: "Cracked snow holds only once: bring the gift across the bridge with you or you are cut off.",
+    de: "Die Falltür hält nur einmal: nimm das Geschenk mit über die Brücke, sonst bist du abgeschnitten.",
+    en: "The trapdoor holds only once: bring the gift across the bridge with you or you are cut off.",
   },
   map: `
     XXXXXXXXXXXXXX

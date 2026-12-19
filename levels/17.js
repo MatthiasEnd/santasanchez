@@ -6,10 +6,10 @@ window.LSX_REGISTER_LEVEL({
   chapter: 3,
   par: 110,
   difficulty: "Expert",
-  name: { de: "17. Die brüchige Galerie", en: "17. The Cracked Gallery" },
+  name: { de: "17. Die Falltür-Galerie", en: "17. The Trapdoor Gallery" },
   hint: {
-    de: "Rissiger Schnee trägt dich nur einmal, und Geschenke kommen nie über ein Loch: wohin darfst du zuerst treten?",
-    en: "Cracked snow carries you only once and gifts never cross a hole: where may you step first?",
+    de: "Jede Falltür trägt dich nur einmal, und Geschenke kommen nie über ein Loch: wohin darfst du zuerst treten?",
+    en: "Each trapdoor carries you only once and gifts never cross a hole: where may you step first?",
   },
   map: `
     XXXXXXXXXXXXXX

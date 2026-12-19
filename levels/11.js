@@ -6,10 +6,10 @@ window.LSX_REGISTER_LEVEL({
   chapter: 2,
   par: 103,
   difficulty: "Hard",
-  name: { de: "11. Rissige Brücken", en: "11. Cracked Bridges" },
+  name: { de: "11. Falltür-Brücken", en: "11. Trapdoor Bridges" },
   hint: {
-    de: "Jeder rissige Fleck trägt dich nur einmal: plane die Wege beider Geschenke, bevor du losläufst.",
-    en: "Each cracked patch carries you only once: plan both gifts' routes before you set off.",
+    de: "Jede Falltür trägt dich nur einmal: plane die Wege beider Geschenke, bevor du losläufst.",
+    en: "Each trapdoor carries you only once: plan both gifts' routes before you set off.",
   },
   map: `
     XXXXXXXXXXXXXX

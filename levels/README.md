@@ -7,7 +7,7 @@ Each level lives in its own file: `levels/01.js` … `levels/24.js` (`14×9` gri
 |------|---------|
 | `X` | Brick wall (outer border must be sealed) |
 | `P` | Pine tree (solid obstacle) |
-| `-` | Normal rooftop floor |
+| `-` | Normal village floor |
 | `O` | Santa start position (exact 1 per level) |
 | `S` | Golden key (exact 1 per level) |
 | `Z` | Chimney goal (exact 1 per level) |
@@ -17,7 +17,7 @@ Each level lives in its own file: `levels/01.js` … `levels/24.js` (`14×9` gri
 | `R` | Blue pressure switch (ALL must be pressed) |
 | `T` / `t` | Blue candy-cane gate (horizontal / vertical) |
 | `~` | Black ice (Santa & gifts slide until blocked) |
-| `B` | Cracked snow (collapses into a hole once left) |
+| `B` | Trapdoor (opens into a pit once left) |
 | `*` | Gingerbread cookie (`+1` cookie, `-1` mulled wine) |
 | `+` | Mulled wine (`+1` dizzy; at 4 controls rotate 90°) |
 | `a` / `b` | Fairy-light laser (horizontal / vertical) |
