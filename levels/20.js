@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 19,
   chapter: 4,
-  par: 78,
-  difficulty: "Expert",
-  name: { de: "20. Der Zucker-Schlosser", en: "20. Candy Locksmith" },
+  par: 108,
+  difficulty: "Master",
+  name: { de: "20. Die Bruchschleuse", en: "20. The Shattered Airlock" },
   hint: {
-    de: "3 Geschenke, 4 Schalter: du musst erst Rot lösen, den Schlüssel holen und dann Blau bauen!",
-    en: "3 gifts, 4 switches: solve red for the key, then rebuild everything for blue!",
+    de: "Ein blauer Schalter wartet hinter dem roten Tor, der andere davor: und jeder rissige Schritt zählt.",
+    en: "One blue switch waits behind the red gate, the other in front of it: and every cracked step counts.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O--#---X--SX
-    X-X--X---l---X
-    X-I-#--I-X-*-X
-    X---X-X--XXXXX
-    X-R-#--R-X---X
-    X---X----t---X
-    X--*-----X--ZX
+    XPP-I---P--SPX
+    XP-OI---l---PX
+    XP-B---BP--RPX
+    XPR-P-#-P---PX
+    XPB---#-PPPPPX
+    XP----B#--tZPX
+    XPPPPP--PPPPPX
     XXXXXXXXXXXXXX
   `,
 });

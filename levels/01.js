@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 0,
   chapter: 1,
-  par: 25,
+  par: 34,
   difficulty: "Tutorial",
-  name: { de: "1. Erstes Dach", en: "1. First Rooftop" },
+  name: { de: "1. Erster Schnee", en: "1. First Snowfall" },
   hint: {
-    de: "Schiebe das Geschenk auf den roten Schalter, um das Zuckerstangen-Tor zu öffnen.",
-    en: "Push the gift onto the red switch to open the candy-stripe gate.",
+    de: "Schiebe das Geschenk auf den roten Schalter: dann öffnet sich das Zuckerstangen-Tor zum Schlüssel.",
+    en: "Push the gift onto the red switch to open the candy-cane gate to the key.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O--*---X--ZX
-    X--#-----l---X
-    X--X--I--X-*-X
-    X--X-----X---X
-    X-P---*--X-S-X
-    X-----X--X---X
-    X--*--X--X-P-X
+    XPP----PPPPPPX
+    XP-O-----PP-SX
+    XP---#---l--PX
+    XP-------PP-PX
+    XPP---I--PPPPX
+    XP-*--------PX
+    XPPP----PP-ZPX
     XXXXXXXXXXXXXX
   `,
 });

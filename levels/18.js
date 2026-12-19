@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 17,
   chapter: 3,
-  par: 48,
-  difficulty: "Very Hard",
-  name: { de: "18. Mitternachts-Wache", en: "18. Midnight Patrol" },
+  par: 148,
+  difficulty: "Expert",
+  name: { de: "18. Doppelt verschnürt", en: "18. Twice Tied" },
   hint: {
-    de: "Drei Geschenke, zwei Farben, zwei Wachhunde: erst Schlüssel, dann Schornstein!",
-    en: "Three gifts, two colors, two hounds: key behind red, chimney behind blue!",
+    de: "Nur zwei Geschenke für vier Schalter: baue Rot, hole den Schlüssel und schnüre dann alles für Blau neu.",
+    en: "Only two gifts for four switches: build red, grab the key, then retie everything for blue.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O-#--H-X--SX
-    X--X---#-l---X
-    X--I-X-I-X-*-X
-    X--#-----XXXXX
-    X-X--V-R-X---X
-    X-*--X---t---X
-    X----X---X--ZX
+    XPPP----PPPPPX
+    XS-l--IP---PPX
+    XPPP#------PPX
+    XO-#-P-PP--PPX
+    XP-----PPI-tZX
+    XPP----RR-PPPX
+    XPPPP---PPPPPX
     XXXXXXXXXXXXXX
   `,
 });

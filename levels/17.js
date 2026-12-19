@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 16,
   chapter: 3,
-  par: 63,
-  difficulty: "Hard+",
-  name: { de: "17. Riss-Galerie", en: "17. Shattered Gallery" },
+  par: 110,
+  difficulty: "Expert",
+  name: { de: "17. Die brüchige Galerie", en: "17. The Cracked Gallery" },
   hint: {
-    de: "Drei Kisten auf brüchigem Eis: einmal falsch zurück und der Weg ist weg!",
-    en: "Three gifts amid cracked snow and ice: step wrong once and you’re cut off!",
+    de: "Rissiger Schnee trägt dich nur einmal, und Geschenke kommen nie über ein Loch: wohin darfst du zuerst treten?",
+    en: "Cracked snow carries you only once and gifts never cross a hole: where may you step first?",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O--X-B-X--SX
-    X-#~~X-X-l---X
-    X---I--B-X-*-X
-    X--X-X---XXXXX
-    X-#-I--B-X---X
-    X---~~-R-t---X
-    X--*--X#-X--ZX
+    XZt-----PPPPPX
+    XPP-P-B--P-PPX
+    XO---P--I---PX
+    XP-#B#-PP-B-PX
+    XPP-#--PP---PX
+    XP--P-BR--I-PX
+    XPPPP---PPPlSX
     XXXXXXXXXXXXXX
   `,
 });

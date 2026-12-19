@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 13,
   chapter: 3,
-  par: 48,
+  par: 116,
   difficulty: "Hard",
-  name: { de: "14. Gefrorenes Lager", en: "14. Frozen Warehouse" },
+  name: { de: "14. Der zugefrorene See", en: "14. The Frozen Lake" },
   hint: {
-    de: "Drei Geschenke auf halbgefrorenem Dach: rot öffnet den Schlüssel, blau das Ziel!",
-    en: "Three gifts on a half-frozen roof: red unlocks the key, blue the chimney!",
+    de: "Jede Rutschpartie endet an einer Tanne, einer Mauer oder einem anderen Geschenk: wähle deine Prellböcke weise.",
+    en: "Every slide ends at a pine, a wall or another gift: choose your bumpers wisely.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O--X---X--SX
-    X-#~~#---l---X
-    X--~X~-I-X-*-X
-    X--~~~-I-XXXXX
-    X-#~~X---X---X
-    X--~~~-R-t---X
-    X--*-----X--ZX
+    XPP----RPPPPPX
+    XP-O-#~~~~--PX
+    XP-#~~P~~~IPPX
+    XP--~~~~P~-lSX
+    XP-#~P~~~~-PPX
+    XPP*-~~~~---PX
+    XZt---IPPPPPPX
     XXXXXXXXXXXXXX
   `,
 });

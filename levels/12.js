@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 11,
   chapter: 2,
-  par: 53,
-  difficulty: "Hard-",
-  name: { de: "12. Hund & Schalter", en: "12. Hound & Switches" },
+  par: 100,
+  difficulty: "Hard",
+  name: { de: "12. Hundehof", en: "12. Hound Yard" },
   hint: {
-    de: "Schiebe genau zwischen den Runden des Wachhundes: erst Schlüssel, dann Schornstein.",
-    en: "Push between the watchdog’s patrols: key behind red, chimney behind blue.",
+    de: "Drei Geschenke und ein wachsamer Hund: nicht jedes Geschenk bleibt dort, wo es zuerst hingehört.",
+    en: "Three gifts and a watchful hound: not every gift stays where it first belongs.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O-#----X--SX
-    X---X-H--l---X
-    X-I-#-I--X---X
-    X--------XXXXX
-    X-P---#--X-b-X
-    X---*-R--t-b-X
-    X--------X-bZX
+    XSb-l---PPPPPX
+    XPPPPP--#-PPPX
+    XP--------#O*X
+    XPPIR--P-#PPPX
+    XP----V----PPX
+    XPPIP------tZX
+    XPPPP---PPPPPX
     XXXXXXXXXXXXXX
   `,
 });

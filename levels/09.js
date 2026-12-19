@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 8,
   chapter: 2,
-  par: 70,
-  difficulty: "Medium",
-  name: { de: "9. Die Schleuse", en: "9. The Airlock" },
+  par: 106,
+  difficulty: "Hard",
+  name: { de: "9. Bandenspiel am Teich", en: "9. Pond Bumpers" },
   hint: {
-    de: "Schiebe erst Rot auf für den Schlüssel, dann Blau für den Schornstein!",
-    en: "Open red for the key, then re-route a gift onto blue for the chimney!",
+    de: "Auf dem Eis bremst nur, was im Weg steht: manchmal ist das beste Hindernis ein anderes Geschenk.",
+    en: "On the ice only obstacles stop a slide: sometimes the best obstacle is another gift.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O---X--X--SX
-    X--#--X--l---X
-    X--X--I--X-*-X
-    X-----X--XXXXX
-    X-P---X--t---X
-    X--#--R--X---X
-    X--*--X--X--ZX
+    XPP-*-PPPPS-PX
+    XP-O--~~~~PLPX
+    XP-##~~P~~I--X
+    XPP-~~~~-~~--X
+    XP--~~~~~~~--X
+    XZtP--~~~~--PX
+    XPPPPPR---PPPX
     XXXXXXXXXXXXXX
   `,
 });

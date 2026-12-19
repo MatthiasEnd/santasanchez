@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 4,
   chapter: 1,
-  par: 25,
-  difficulty: "Easy+",
+  par: 34,
+  difficulty: "Medium",
   name: { de: "5. Dünner Schnee", en: "5. Thin Snow" },
   hint: {
-    de: "Brüchiger Schnee bricht hinter dir weg: hole das Geschenk zuerst!",
-    en: "Cracked snow breaks behind you: maneuver the gift before crossing!",
+    de: "Rissiger Schnee hält nur einmal: nimm das Geschenk mit über die Brücke, sonst bist du abgeschnitten.",
+    en: "Cracked snow holds only once: bring the gift across the bridge with you or you are cut off.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O-BB---X--SX
-    X-X-XX-B-l---X
-    X---#--I-X-*-X
-    X---X----X---X
-    X-P-B-*--X---X
-    X---X-B--X-P-X
-    X---*-B--X--ZX
+    XPP---PPPPS-PX
+    XP-O--PPPPPLPX
+    XP--#--PP----X
+    XP-----BB----X
+    XP-*---PP-B--X
+    XPP----PP-I-ZX
+    XPPPPPPPPPPPPX
     XXXXXXXXXXXXXX
   `,
 });

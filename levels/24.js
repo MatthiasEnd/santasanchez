@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 23,
   chapter: 4,
-  par: 78,
+  par: 138,
   difficulty: "Grandmaster",
-  name: { de: "24. Heiligabend-Finale", en: "24. Christmas Eve Master" },
+  name: { de: "24. Heiligabend-Finale", en: "24. Christmas Eve Finale" },
   hint: {
-    de: "Das ultimative Meisterstück: erst Rot (Schlüssel), dann die Kisten für Blau umbauen: mit Eis, Riss, Laser & Hund!",
-    en: "The ultimate masterpiece: solve red for the key, rebuild for blue: with ice, cracks, laser & hound!",
+    de: "Alles, was du gelernt hast, in einer einzigen Nacht: nicht jeder Lebkuchen ist den Weg wert.",
+    en: "Everything you have learned in one single night: not every gingerbread is worth the trip.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O--#~~-X--SX
-    X-X--X-H-l---X
-    X-I-#--I-X-*-X
-    X---X-X--XXXXX
-    X-R-#--R-X-b-X
-    X--BX-~~-t-b-X
-    X--*--+--X-bZX
+    XPP-O#-PPl-bSX
+    XP--#-#---PbPX
+    XPPR--P~~--PPX
+    XP-R--~~PII-PX
+    XPPP-B----H-PX
+    XP*-B------PPX
+    XPPPPPPPPPtZPX
     XXXXXXXXXXXXXX
   `,
 });

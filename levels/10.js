@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 9,
   chapter: 2,
-  par: 40,
-  difficulty: "Medium+",
-  name: { de: "10. Rissige Kammer", en: "10. Fractured Hall" },
+  par: 90,
+  difficulty: "Hard",
+  name: { de: "10. Hinterste zuerst", en: "10. Furthest First" },
   hint: {
-    de: "Jedes brüchige Feld trägt dich nur einmal: plane beide Geschenke voraus!",
-    en: "Every cracked tile holds only once: plan both gifts ahead!",
+    de: "Manche Geschenke müssen weiter reisen, als es scheint: welcher Schalter wird zuerst belegt?",
+    en: "Some gifts have to travel further than it seems: which switch should be filled first?",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O-B----X--SX
-    X-#-X--#-l---X
-    X---B-I--X-*-X
-    X-*-X----X---X
-    X---B-I--X-P-X
-    X-P-X----X---X
-    X---B-*--X--ZX
+    XPP--RIPP--tZX
+    XP-O---P-#-PPX
+    XPP---PP--#-PX
+    XSl-P-------PX
+    XPP---------PX
+    XPP----P---PPX
+    XPPPP*-PPPPPPX
     XXXXXXXXXXXXXX
   `,
 });

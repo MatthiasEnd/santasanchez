@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 15,
   chapter: 3,
-  par: 43,
-  difficulty: "Hard+",
-  name: { de: "16. Doppel-Schleuse", en: "16. Twin Airlock" },
+  par: 138,
+  difficulty: "Expert",
+  name: { de: "16. Mitternachtswache", en: "16. Midnight Watch" },
   hint: {
-    de: "Erst Rot für den Schlüssel, dann Blau für den Schornstein: teile den Raum!",
-    en: "Red opens the key, blue opens the chimney: share the central hall!",
+    de: "Zwei Wachhunde, vier Schalter, drei Geschenke: Rot öffnet den Schlüssel, danach muss Blau aus den Resten gebaut werden.",
+    en: "Two watchdogs, four switches, three gifts: red unlocks the key, then blue must be rebuilt from the pieces.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O--X---X--SX
-    X-#--#---l---X
-    X--I-X-I-X-*-X
-    X--X-----XXXXX
-    X-#--X-R-X---X
-    X----X---t---X
-    X--*-X---X--ZX
+    XS-l---P---tZX
+    XPPPR-RP--IPPX
+    XP-----V----PX
+    XO--P-------PX
+    XP--##-P--I-PX
+    XPP--#-H--PPPX
+    XPPPPPPPPPPPPX
     XXXXXXXXXXXXXX
   `,
 });

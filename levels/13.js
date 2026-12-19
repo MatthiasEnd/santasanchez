@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 12,
   chapter: 3,
-  par: 78,
+  par: 106,
   difficulty: "Hard",
-  name: { de: "13. Drei Kisten", en: "13. Three-Gift Squeeze" },
+  name: { de: "13. Die Heiligen Drei Könige", en: "13. The Three Kings" },
   hint: {
-    de: "Schlüssel hinter Rot, Schornstein hinter Blau: nutze alle drei Geschenke clever!",
-    en: "Key behind red, chimney behind blue: maneuver all three gifts carefully!",
+    de: "Drei Geschenke stehen Schulter an Schulter: wer zuerst geht, entscheidet über die anderen beiden.",
+    en: "Three gifts stand shoulder to shoulder: whichever leaves first decides the fate of the other two.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O--XX--X--SX
-    X-#--#X--l---X
-    X--X--I--X-*-X
-    X--#--I--XXXXX
-    X--X-XX--X---X
-    X-----R--t---X
-    X--*--X--X--ZX
+    XS-l-I----t-ZX
+    XPPP-P----PPPX
+    XP-#-------PPX
+    XPO#--PP----PX
+    XP-#--PPI---PX
+    XPP-P----PRPPX
+    XPPPP*PP-PPPPX
     XXXXXXXXXXXXXX
   `,
 });

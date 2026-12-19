@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 7,
   chapter: 2,
-  par: 49,
+  par: 65,
   difficulty: "Medium",
-  name: { de: "8. Eis-Bande", en: "8. Ice Bank Shot" },
+  name: { de: "8. Die Schleuse", en: "8. The Airlock" },
   hint: {
-    de: "Die beiden Geschenke dienen sich gegenseitig als Stopper auf dem Eis.",
-    en: "Use the two gifts as bumpers for each other on the black ice!",
+    de: "Ein Geschenk hält das rote Tor offen, das andere muss hindurch zum blauen Schalter.",
+    en: "One gift holds the red gate open while the other rides through to the blue switch.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O--X---X--SX
-    X-#--~~~-l---X
-    X----~I~-X-*-X
-    X-#--~~~-X---X
-    X--X-~I~-X-P-X
-    X--*-~~~-X---X
-    X----~~~-X--ZX
+    XPP----PP--SPX
+    XP-O-I--l---PX
+    XP------P---PX
+    XPP-#-P-PR--PX
+    XP--#P--PP-PPX
+    XPP-----PPtPPX
+    XPPPPPPPPPZPPX
     XXXXXXXXXXXXXX
   `,
 });

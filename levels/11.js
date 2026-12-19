@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 10,
   chapter: 2,
-  par: 68,
-  difficulty: "Medium+",
-  name: { de: "11. Lichter-Tresor", en: "11. Lantern Vault" },
+  par: 103,
+  difficulty: "Hard",
+  name: { de: "11. Rissige Brücken", en: "11. Cracked Bridges" },
   hint: {
-    de: "Beide Farben öffnen getrennte Kammern: rot für den Schlüssel, blau für den Schornstein!",
-    en: "Both colors open separate vaults: red for the key, blue for the chimney!",
+    de: "Jeder rissige Fleck trägt dich nur einmal: plane die Wege beider Geschenke, bevor du losläufst.",
+    en: "Each cracked patch carries you only once: plan both gifts' routes before you set off.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O--#---X-bSX
-    X---X----l-b-X
-    X-I---I--X-b-X
-    X------#-XXXXX
-    X-P-#--R-XaaaX
-    X---X----t---X
-    X-*----*-X--ZX
+    XPPP-*-PPS-lPX
+    XP-O##B--PP--X
+    XPP-----BP--RX
+    XP--B--P---BPX
+    XPP--P-B--P-PX
+    XZt-----I-B-PX
+    XPPPPP--PPPPPX
     XXXXXXXXXXXXXX
   `,
 });

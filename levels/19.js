@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 18,
   chapter: 4,
-  par: 58,
-  difficulty: "Very Hard",
-  name: { de: "19. Vier-Ecken-Kreuz", en: "19. Four-Corner Cross" },
+  par: 131,
+  difficulty: "Master",
+  name: { de: "19. Die Krippe", en: "19. The Manger" },
   hint: {
-    de: "3 Geschenke für 4 Schalter: Rot öffnet den Schlüssel, Blau den Schornstein!",
-    en: "3 gifts for 4 switches: red opens the key, blue opens the chimney!",
+    de: "Der Weg zum Schlüssel führt über einen blauen Schalter: was dort zu früh liegt, sperrt dich aus.",
+    en: "The path to the key crosses a blue switch: whatever rests there too early locks you out.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O--X---X--SX
-    X--#-X-#-l---X
-    X-X-I--I-X-*-X
-    X---#--X-XXXXX
-    X-X-R--R-X---X
-    X---X----t---X
-    X--*--X--X--ZX
+    XS-lP----PtZPX
+    XPPRP-##-P-PPX
+    XPP--#-----PPX
+    XO--P-PP---PPX
+    XPP------I-PPX
+    XPP------PIPPX
+    XPPPPP-RPPPPPX
     XXXXXXXXXXXXXX
   `,
 });

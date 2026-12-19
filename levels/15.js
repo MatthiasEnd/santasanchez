@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 14,
   chapter: 3,
-  par: 58,
-  difficulty: "Hard",
-  name: { de: "15. Punsch-Täuschung", en: "15. Mulled Mirage" },
+  par: 146,
+  difficulty: "Expert",
+  name: { de: "15. Glühweinmarkt", en: "15. Mulled Wine Market" },
   hint: {
-    de: "4 Glühwein drehen deine Steuerung: plane beide Farben und die Lebkuchen voraus!",
-    en: "4 mulled wines flip controls 90°: plan both colors and cookies ahead!",
+    de: "Vier Becher Glühwein verdrehen dir die Steuerung: Lebkuchen machen nüchtern, aber nur, wenn du schon getrunken hast.",
+    en: "Four mugs of mulled wine twist your controls: gingerbread sobers you up, but only once you have had a drink.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O-+-X+-X--SX
-    X-#-X--X-l---X
-    X-+-I--X-X-*-X
-    X---#-X--XXXXX
-    X-X-I-#--X---X
-    X-*---R--t---X
-    X---+--X-X--ZX
+    XPPP*-PPPP-lSX
+    XP-O-+-#--+-PX
+    XPPIRP-P##--PX
+    XP+-PI-P-P--PX
+    XP-----+--P-PX
+    XT----P---PPPX
+    XZP**-PPPPPPPX
     XXXXXXXXXXXXXX
   `,
 });

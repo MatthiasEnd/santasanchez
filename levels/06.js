@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 5,
   chapter: 1,
-  par: 58,
-  difficulty: "Medium-",
-  name: { de: "6. Funken & Wache", en: "6. Sparks & Guard" },
+  par: 50,
+  difficulty: "Medium",
+  name: { de: "6. Lichter und Wachhund", en: "6. Lights and Watchdog" },
   hint: {
-    de: "Öffne erst Rot für den Schlüssel, dann Blau für den Schornstein: Wachhund & Laser beachten!",
-    en: "Unlock red for the key, then blue for the chimney: mind the dog & laser!",
+    de: "Warte, bis die Lichterkette erlischt, und weiche dem Wachhund aus: ein Geschenk im Weg verkürzt seine Runde.",
+    en: "Wait for the fairy lights to dim and dodge the watchdog: a gift in his lane shortens his patrol.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O--X-*---bSX
-    X-#--l-----b-X
-    X--I-X---H-b-X
-    X-P--XXXXXXXXX
-    X----X---X---X
-    X-*--R-X-t---X
-    X--#---X-X--ZX
+    XP-O---PPb--SX
+    XP--#--l-b--PX
+    XP-#---PPPPPPX
+    XP-----I----PX
+    XPP--R--H---PX
+    XP*-------PPPX
+    XPPPPPPPP-tZPX
     XXXXXXXXXXXXXX
   `,
 });

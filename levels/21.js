@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 20,
   chapter: 4,
-  par: 56,
-  difficulty: "Expert",
-  name: { de: "21. Blizzard-Bande", en: "21. Blizzard Ricochet" },
+  par: 88,
+  difficulty: "Master",
+  name: { de: "21. Schneesturm-Bande", en: "21. Blizzard Bank Shot" },
   hint: {
-    de: "Drei Geschenke über Eisbanden: erst Rot (Schlüssel), dann Blau (Schornstein)!",
-    en: "Three gifts across ice lanes: red for the key, then blue for the chimney!",
+    de: "Vier Schalter, drei Geschenke, ein Eisfeld: manche Schüsse gelingen nur mit einem Geschenk als Bande.",
+    en: "Four switches, three gifts, one ice field: some shots only work with a gift as the cushion.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O-#~~--X--SX
-    X---~X~--l---X
-    X-#~~I~#-X-*-X
-    X--~X~X--XXXXX
-    X---~I~--X---X
-    X-*-~~~R-t---X
-    X----~~~-X--ZX
+    XPP---PPPPPPPX
+    XP-O##~~~~--PX
+    XPP-~~~~~~IPPX
+    XSl#~~~~P~-tZX
+    XPP-~~~P~~-PPX
+    XP---~~~~I-RPX
+    XPPP----RPPPPX
     XXXXXXXXXXXXXX
   `,
 });

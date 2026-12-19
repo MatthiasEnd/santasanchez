@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 21,
   chapter: 4,
-  par: 73,
-  difficulty: "Expert",
-  name: { de: "22. Bruch-Schleuse", en: "22. Shattered Airlock" },
+  par: 133,
+  difficulty: "Grandmaster",
+  name: { de: "22. Der Zuckerschlosser", en: "22. The Candy Locksmith" },
   hint: {
-    de: "Brüchiger Schnee + Glühwein + 3 Geschenke: jede Brücke zählt nur einmal!",
-    en: "Cracked snow + mulled wine + 3 gifts: every single bridge counts once!",
+    de: "Vor dem Schlüsseltor liegt ein blauer Schalter: drei Geschenke müssen erst Rot und dann Blau bedienen.",
+    en: "A blue switch guards the key gate's doorstep: three gifts must serve red first and blue after.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O-#-X+-X--SX
-    X---X-X--l---X
-    X-I-#--I-X-*-X
-    X-+-X-X--XXXXX
-    X-R-#--R-X---X
-    X-*-B-+--t---X
-    X---X----X--ZX
+    XPPP--PPPPPPPX
+    XP-O---#--PPPX
+    XPPIP-##P-RlSX
+    XP----P---RPPX
+    XP---------tZX
+    XPPI-P----PPPX
+    XPPPP---PPPPPX
     XXXXXXXXXXXXXX
   `,
 });

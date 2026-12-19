@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 3,
   chapter: 1,
-  par: 35,
-  difficulty: "Easy+",
-  name: { de: "4. Doppeltes Rot", en: "4. Double Red" },
+  par: 45,
+  difficulty: "Easy",
+  name: { de: "4. Doppelt verpackt", en: "4. Double Wrapped" },
   hint: {
-    de: "Beide roten Schalter gleichzeitig belegen: Vorsicht vor toten Ecken!",
-    en: "Hold both red switches at once: watch out for dead corners!",
+    de: "Zwei Geschenke, zwei Schalter: ein Geschenk in der Ecke bleibt dort für immer.",
+    en: "Two gifts, two switches: a gift pushed into a corner stays there forever.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O------X--SX
-    X--#--I--l---X
-    X--*--X--X-*-X
-    X---#----X---X
-    X-P---I--X---X
-    X-----X--X-P-X
-    X--*-----X--ZX
+    XPP------PPSPX
+    XP-O-----PPLPX
+    XP---P---I--PX
+    XP---##-P---PX
+    XPP-----I---PX
+    XP-*----PP-ZPX
+    XPPPPP--PPPPPX
     XXXXXXXXXXXXXX
   `,
 });

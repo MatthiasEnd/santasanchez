@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 2,
   chapter: 1,
-  par: 50,
+  par: 25,
   difficulty: "Easy",
-  name: { de: "3. Eis-Stopper", en: "3. Ice Bumper" },
+  name: { de: "3. Der Eisteich", en: "3. The Frozen Pond" },
   hint: {
-    de: "Schiebe das Geschenk über das Glatteis genau gegen die Wand auf den Schalter.",
-    en: "Bank the gift across the ice so it stops right against the wall on the switch.",
+    de: "Auf Eis rutscht alles bis zum nächsten Hindernis: lass die Tanne im Teich dein Geschenk bremsen.",
+    en: "On ice everything slides until it hits something: let the pine in the pond stop your gift.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O---*--X--SX
-    X-X-~~~~-l---X
-    X-#-~~~~-X-*-X
-    X---~~X~-X---X
-    X-P-~~XI-X---X
-    X---~~~--X-P-X
-    X-*------X--ZX
+    XPPPPPIPPPPSPX
+    XP-O-~~~~~PlPX
+    XP--#~~P~~---X
+    XPP--~~~~~---X
+    XP-*-~~~~~--ZX
+    XPP------PPPPX
+    XPPPPP--PPPPPX
     XXXXXXXXXXXXXX
   `,
 });

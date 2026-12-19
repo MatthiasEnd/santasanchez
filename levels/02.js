@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 1,
   chapter: 1,
-  par: 35,
+  par: 55,
   difficulty: "Easy",
-  name: { de: "2. Zwei Farben", en: "2. Two Colors" },
+  name: { de: "2. Zwei Zuckerstangen", en: "2. Two Candy Canes" },
   hint: {
-    de: "Erst Rot öffnen, dann Blau freischalten: kein Tor lässt sich umlaufen!",
-    en: "Open red first, then unlock blue: neither gate can be bypassed!",
+    de: "Rot bewacht den Schlüssel, Blau den Kamin: jedes Tor braucht sein eigenes Geschenk.",
+    en: "Red guards the key, blue guards the chimney: each gate needs its own gift.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O--X---X--SX
-    X-#--l---t---X
-    X--I-X-R-X-*-X
-    X----X-#-X---X
-    X-P--X---X-P-X
-    X--*-X---X---X
-    X----X-*-X--ZX
+    XS-lPP---PPPPX
+    XPP---------PX
+    XP-O--PP-I--PX
+    XP-------P#-PX
+    XP-#--------PX
+    XP----R-PP-tPX
+    XPP*--PPPPPZPX
     XXXXXXXXXXXXXX
   `,
 });

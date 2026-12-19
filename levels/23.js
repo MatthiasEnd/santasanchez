@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 22,
   chapter: 4,
-  par: 68,
-  difficulty: "Master",
-  name: { de: "23. Das große Dorf", en: "23. Grand Gauntlet" },
+  par: 154,
+  difficulty: "Grandmaster",
+  name: { de: "23. Der Wichtelhof", en: "23. The Elves' Courtyard" },
   hint: {
-    de: "3 Geschenke, 4 Schalter, enge Gassen, Wachhund & Laser: echtes Ausdauer-Puzzle!",
-    en: "3 gifts, 4 switches, narrow alleys, hound & laser: true endurance puzzle!",
+    de: "Drei Geschenke, fünf Schalter: Rot ist nur ein Zwischenstopp, am Ende gehört jedes Geschenk auf Blau.",
+    en: "Three gifts, five switches: red is only a stopover, in the end every gift belongs on blue.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O-H----X--SX
-    X--X-#-X-l---X
-    X--I-#-I-XaaaX
-    X--X---X-XXXXX
-    X--R-#-R-X-V-X
-    X-*--X---t---X
-    X----X---X--ZX
+    XS-PP---PP-tZX
+    XaaP-----#-PPX
+    XLPP--IP-#-PPX
+    X-O-R--PP-#-PX
+    XP-------V--PX
+    XPP----RIP-PPX
+    XPPPPPPR-PPPPX
     XXXXXXXXXXXXXX
   `,
 });

@@ -4,22 +4,22 @@
 window.LSX_REGISTER_LEVEL({
   id: 6,
   chapter: 2,
-  par: 40,
+  par: 74,
   difficulty: "Medium",
-  name: { de: "7. Enger Durchgang", en: "7. Narrow Squeeze" },
+  name: { de: "7. Geschenke unter der Tanne", en: "7. Gifts Under the Pine" },
   hint: {
-    de: "Welches Geschenk zuerst? Ein falscher Schub versperrt die gesamte Halle!",
-    en: "Which gift goes first? One wrong push blocks the whole hall!",
+    de: "Zwei Geschenke, eine Tanne dazwischen: der kürzeste Weg zum Schalter ist selten der richtige.",
+    en: "Two gifts with a pine between them: the shortest way to a switch is rarely the right one.",
   },
   map: `
     XXXXXXXXXXXXXX
-    X-O------X--ZX
-    X--#--#--l---X
-    X--X--X--X-*-X
-    X--I--I--X-S-X
-    X--*-----X---X
-    X--X--X--X-P-X
-    X--------X---X
+    XS-l----PPPPPX
+    XPPP#P#-P*PPPX
+    XPO--------PPX
+    XP---P-----PPX
+    XPP-------PPPX
+    XPPP-P--IPPPPX
+    XPPPPPPR--tZPX
     XXXXXXXXXXXXXX
   `,
 });
