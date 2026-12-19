@@ -286,6 +286,7 @@ window.LSX = window.LSX || {};
         drunk: false,
         moveAnim: null,     // { fromX, fromY, toX, toY, dir, elapsed, dur, giftIdx, giftFromX, giftFromY, giftToX, giftToY, sliding }
         walkFrame: 0,
+        walkPhase: 0,
         laserClock: 0,
         deadReason: null,   // 'dog' | 'laser'
         deadTimer: 0,
@@ -788,7 +789,7 @@ window.LSX = window.LSX || {};
       }
 
       // Painterly watercolor snowstorm update
-      if (window.LSX.storage.get().snow && this.snow) {
+      if (this.snowOnCache && this.snow) {
         this.snow.update(dtSec);
       }
 
@@ -846,42 +847,71 @@ window.LSX = window.LSX || {};
         return;
       }
 
-      // Animate player (and pushed gift)
+      // Helper: pick & start the next queued / path / held-arrow step immediately
+      const startNextMove = () => {
+        if (this.inputQueue.length > 0) {
+          const nextRaw = this.inputQueue.shift();
+          return this.tryStartMove(this.mapDirection(nextRaw), false);
+        }
+        if (this.walkPath.length > 0) {
+          const stepDir = this.walkPath.shift();
+          if (this.tryStartMove(stepDir, false)) return true;
+          this.walkPath = [];
+          return false;
+        }
+        for (const d of ['right', 'left', 'up', 'down']) {
+          if (this.rawHeld[d]) {
+            if (this.tryStartMove(this.mapDirection(d), false)) return true;
+          }
+        }
+        return false;
+      };
+
+      const willKeepMoving = () =>
+        this.inputQueue.length > 0 ||
+        this.walkPath.length > 0 ||
+        this.rawHeld.up || this.rawHeld.down || this.rawHeld.left || this.rawHeld.right;
+
+      // Animate player (and pushed gift) with seamless zero-pause multi-tile chaining!
       this.updateCamera(dtSec);
       if (s.moveAnim) {
-        const a = s.moveAnim;
+        s.walkPhase = (s.walkPhase || 0) + dt;
+        let a = s.moveAnim;
         a.elapsed += dt;
         const p = Math.min(1, a.elapsed / a.dur);
-        const e = a.sliding ? p : easeOutQuad(p);
+        const continuous = a.sliding || willKeepMoving();
+        const e = continuous ? p : easeOutQuad(p);
         s.player.x = a.fromX + (a.toX - a.fromX) * e;
         s.player.y = a.fromY + (a.toY - a.fromY) * e;
         if (a.giftIdx >= 0 && a.giftIdx < s.gifts.length) {
           s.gifts[a.giftIdx].x = a.giftFromX + (a.giftToX - a.giftFromX) * e;
           s.gifts[a.giftIdx].y = a.giftFromY + (a.giftToY - a.giftFromY) * e;
         }
-        s.walkFrame = Math.floor((a.elapsed / 55) % 4);
+        s.walkFrame = Math.floor((s.walkPhase / 75) % 4);
         if (p >= 1) {
+          const overflow = Math.min(a.elapsed - a.dur, a.dur * 0.65);
           s.moveAnim = null;
           this.onStepArrived(a);
-        }
-      } else {
-        s.walkFrame = 0;
-        // Next move from queue, tap-to-walk path, or held keys
-        let nextRaw = null;
-        if (this.inputQueue.length > 0) {
-          nextRaw = this.inputQueue.shift();
-          this.tryStartMove(this.mapDirection(nextRaw), false);
-        } else if (this.walkPath.length > 0) {
-          const stepDir = this.walkPath.shift();
-          if (!this.tryStartMove(stepDir, false)) {
-            this.walkPath = [];
-          }
-        } else {
-          for (const d of ['right', 'left', 'up', 'down']) {
-            if (this.rawHeld[d]) {
-              if (this.tryStartMove(this.mapDirection(d), false)) break;
+          // Immediately chain the next step in the same frame so Santa NEVER pauses between tiles!
+          if (!s.won && !s.deadReason && !s.moveAnim) {
+            if (startNextMove() && s.moveAnim && overflow > 0) {
+              const next = s.moveAnim;
+              next.elapsed = overflow;
+              const np = Math.min(1, next.elapsed / next.dur);
+              const ne = (next.sliding || willKeepMoving()) ? np : easeOutQuad(np);
+              s.player.x = next.fromX + (next.toX - next.fromX) * ne;
+              s.player.y = next.fromY + (next.toY - next.fromY) * ne;
+              if (next.giftIdx >= 0 && next.giftIdx < s.gifts.length) {
+                s.gifts[next.giftIdx].x = next.giftFromX + (next.giftToX - next.giftFromX) * ne;
+                s.gifts[next.giftIdx].y = next.giftFromY + (next.giftToY - next.giftFromY) * ne;
+              }
             }
           }
+        }
+      } else {
+        if (!startNextMove()) {
+          s.walkFrame = 0;
+          s.walkPhase = 0;
         }
       }
 
