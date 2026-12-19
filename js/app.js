@@ -517,6 +517,38 @@
   if (portraitMq.addEventListener) portraitMq.addEventListener('change', syncPauseState);
   window.addEventListener('resize', syncPauseState);
   window.addEventListener('orientationchange', syncPauseState);
+  // Fix iOS/iPadOS standalone PWA black-translucent ~20-24px bottom viewport gap
+  function syncStandaloneViewport() {
+    const root = document.documentElement;
+    const isStandalone = window.navigator.standalone === true ||
+      window.matchMedia('(display-mode: standalone)').matches;
+    const isAppleTouch = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!isStandalone || !isAppleTouch) {
+      root.style.removeProperty('--app-height');
+      root.classList.remove('ios-standalone');
+      return;
+    }
+    root.classList.add('ios-standalone');
+    const sw = window.screen.width || 0;
+    const sh = window.screen.height || 0;
+    const screenLong = Math.max(sw, sh);
+    const screenShort = Math.min(sw, sh);
+    const isLandscape = window.innerWidth >= window.innerHeight;
+    const expectedW = isLandscape ? screenLong : screenShort;
+    const expectedH = isLandscape ? screenShort : screenLong;
+    const gap = expectedH - window.innerHeight;
+    // Extend only in true fullscreen (not Split View / Stage Manager) when WebKit clips the bottom 1..44px
+    if (Math.abs(window.innerWidth - expectedW) <= 4 && gap > 0 && gap <= 44) {
+      root.style.setProperty('--app-height', `${expectedH}px`);
+    } else {
+      root.style.removeProperty('--app-height');
+    }
+  }
+  syncStandaloneViewport();
+  window.addEventListener('resize', syncStandaloneViewport);
+  window.addEventListener('orientationchange', () => setTimeout(syncStandaloneViewport, 120));
+
   syncPauseState();
 
   // PWA install prompt & offline service worker
