@@ -20,6 +20,9 @@ window.LSX.I18N = {
       langLabel: 'Sprache',
       rotateTitle: 'Bitte drehe dein Gerät',
       rotateBody: 'Santa Sanchez spielt sich im Querformat. Drehe dein Gerät seitlich.',
+      rotateInstallTitle: 'Als App zum Home-Bildschirm hinzufügen',
+      rotateInstallIos: 'iPhone/iPad (Safari): Teilen-Symbol antippen, dann „Zum Home-Bildschirm“ wählen.',
+      rotateInstallAndroid: 'Android (Chrome): Menü (⋮) antippen, dann „Zum Startbildschirm“ oder „App installieren“.',
     },
     levels: {
       title: 'Levels',
@@ -106,6 +109,9 @@ window.LSX.I18N = {
       langLabel: 'Language',
       rotateTitle: 'Please rotate your device',
       rotateBody: 'Santa Sanchez is played in landscape. Turn your device sideways.',
+      rotateInstallTitle: 'Add to Home Screen',
+      rotateInstallIos: 'iPhone/iPad (Safari): Tap the Share icon, then choose “Add to Home Screen”.',
+      rotateInstallAndroid: 'Android (Chrome): Tap the menu (⋮), then choose “Add to Home screen” or “Install app”.',
     },
     levels: {
       title: 'Levels',

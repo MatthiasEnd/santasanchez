@@ -289,6 +289,16 @@
     document.getElementById('btn-install').textContent = t('menu.install');
     document.getElementById('rotate-title').textContent = t('menu.rotateTitle');
     document.getElementById('rotate-body').textContent = t('menu.rotateBody');
+    const rotateInstallEl = document.getElementById('rotate-install');
+    if (rotateInstallEl) {
+      const isInstalled = window.navigator.standalone === true ||
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches;
+      rotateInstallEl.classList.toggle('hidden', isInstalled);
+      document.getElementById('rotate-install-title').textContent = t('menu.rotateInstallTitle');
+      document.getElementById('rotate-install-ios').textContent = t('menu.rotateInstallIos');
+      document.getElementById('rotate-install-android').textContent = t('menu.rotateInstallAndroid');
+    }
 
     // Sound toggle medallion icons (Menu & In-Game)
     const soundSrc = save.sound ? 'assets/ui/btn_sound_on.png' : 'assets/ui/btn_sound_off.png';

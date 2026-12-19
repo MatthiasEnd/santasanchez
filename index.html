@@ -196,12 +196,17 @@
       </div>
     </div>
 
-    <!-- Full-screen portrait blocker on phones -->
+    <!-- Full-screen portrait blocker on phones & tablets -->
     <div id="rotate-overlay" class="rotate-overlay" role="dialog" aria-modal="true">
       <div class="rotate-card">
         <div class="rotate-icon" aria-hidden="true">📱</div>
         <h2 id="rotate-title"></h2>
         <p id="rotate-body"></p>
+        <div id="rotate-install" class="rotate-install hidden">
+          <div class="rotate-install-title" id="rotate-install-title"></div>
+          <p class="rotate-install-step" id="rotate-install-ios"></p>
+          <p class="rotate-install-step" id="rotate-install-android"></p>
+        </div>
       </div>
     </div>
   </div>
