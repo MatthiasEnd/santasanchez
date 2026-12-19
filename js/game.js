@@ -1467,7 +1467,7 @@ window.LSX = window.LSX || {};
       lctx.save();
       lctx.globalCompositeOperation = 'source-over';
       lctx.clearRect(0, 0, W, H);
-      lctx.fillStyle = 'rgba(5, 9, 20, 0.58)';
+      lctx.fillStyle = 'rgba(4, 7, 16, 0.76)';
       lctx.fillRect(0, 0, W, H);
 
       lctx.globalCompositeOperation = 'destination-out';
@@ -1476,13 +1476,13 @@ window.LSX = window.LSX || {};
       if (p.scale > 0.02) {
         const pcx = p.x + TILE / 2;
         const pcy = p.y + TILE / 2;
-        const sg = lctx.createRadialGradient(pcx, pcy, 52, pcx, pcy, 238);
+        const sg = lctx.createRadialGradient(pcx, pcy, 48, pcx, pcy, 224);
         sg.addColorStop(0, 'rgba(0,0,0,1)');
-        sg.addColorStop(0.55, 'rgba(0,0,0,0.68)');
+        sg.addColorStop(0.5, 'rgba(0,0,0,0.68)');
         sg.addColorStop(1, 'rgba(0,0,0,0)');
         lctx.fillStyle = sg;
         lctx.beginPath();
-        lctx.arc(pcx, pcy, 238, 0, Math.PI * 2);
+        lctx.arc(pcx, pcy, 224, 0, Math.PI * 2);
         lctx.fill();
       }
 
@@ -1534,7 +1534,7 @@ window.LSX = window.LSX || {};
       // Cozy twilight storybook edge vignette in SCREEN space (fills full phone display!)
       const vig = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.42, cw / 2, ch / 2, Math.max(cw, ch) * 0.65);
       vig.addColorStop(0, 'rgba(15, 23, 42, 0)');
-      vig.addColorStop(1, s.drunk ? 'rgba(153, 27, 27, 0.34)' : 'rgba(15, 23, 42, 0.32)');
+      vig.addColorStop(1, s.drunk ? 'rgba(153, 27, 27, 0.44)' : 'rgba(8, 13, 26, 0.42)');
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, cw, ch);
 
