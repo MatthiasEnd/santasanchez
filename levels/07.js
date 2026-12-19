@@ -8,17 +8,17 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Medium",
   name: { de: "7. Geschenke unter der Tanne", en: "7. Gifts Under the Pine" },
   hint: {
-    de: "Zwei Geschenke, eine Tanne dazwischen: der kürzeste Weg zum Schalter ist selten der richtige.",
-    en: "Two gifts with a pine between them: the shortest way to a switch is rarely the right one.",
+    de: "Neu: Glühwein verdunkelt und schwankt dir die Sicht! Mit Lebkuchen wird es wieder klar.",
+    en: "New: Mulled wine dims your lantern and sways your view! Gingerbread clears your head again.",
   },
   map: `
     XXXXXXXXXXXXXX
-    XS-l----PPPPPX
+    XS-l---+PPPPPX
     XPPP#P#-P*PPPX
     XPO--------PPX
-    XP---P-----PPX
-    XPP-------PPPX
-    XPPP-P--IPPPPX
+    XP---P*----PPX
+    XPP-+----+PPPX
+    XPPP-P-+IPPPPX
     XPPPPPPR--tZPX
     XXXXXXXXXXXXXX
   `,

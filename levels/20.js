@@ -13,11 +13,11 @@ window.LSX_REGISTER_LEVEL({
   },
   map: `
     XXXXXXXXXXXXXX
-    XPP-I---P--SPX
+    XPP-I+--P--SPX
     XP-OI---l---PX
-    XP-B---BP--RPX
+    XP*B---BP--RPX
     XPR-P-#-P---PX
-    XPB---#-PPPPPX
+    XPB--+#-PPPPPX
     XP----B#--tZPX
     XPPPPP--PPPPPX
     XXXXXXXXXXXXXX
