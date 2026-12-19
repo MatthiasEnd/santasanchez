@@ -121,7 +121,7 @@ window.LSX = window.LSX || {};
 
   function ensureMusicGain(ctx) {
     const dest = window.LSX.getAudioDestination ? window.LSX.getAudioDestination() : ctx.destination;
-    if (!musicGain || musicGain.context !== ctx) {
+    if (!musicGain || musicGain.context !== ctx || !musicFilter || musicFilter.context !== ctx) {
       musicGain = ctx.createGain();
       musicGain.gain.value = 0.0001;
       musicFilter = ctx.createBiquadFilter();
@@ -235,7 +235,6 @@ window.LSX = window.LSX || {};
     const ctx = window.LSX.getAudioContext ? window.LSX.getAudioContext() : null;
     if (!ctx) return;
     if (ctx.state !== 'running') {
-      if (window.LSX.unlockAudio) window.LSX.unlockAudio();
       return;
     }
 

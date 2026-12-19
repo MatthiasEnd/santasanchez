@@ -77,6 +77,15 @@ window.LSX = window.LSX || {};
     }
     if (!audioCtx) {
       audioCtx = new AC({ latencyHint: 'interactive' });
+      audioCtx.onstatechange = () => {
+        if (!audioCtx) return;
+        if (audioCtx.state === 'running') {
+          resumePending = 0;
+          if (window.LSX.music && window.LSX.music.onResumed) window.LSX.music.onResumed();
+        } else if (audioCtx.state === 'interrupted' || audioCtx.state === 'suspended') {
+          audioUnlocked = false;
+        }
+      };
       const comp = audioCtx.createDynamicsCompressor();
       comp.threshold.value = -12;
       comp.knee.value = 18;
@@ -98,10 +107,10 @@ window.LSX = window.LSX || {};
     return audioCtx;
   }
 
-  function safeResume(ctx) {
+  function safeResume(ctx, force) {
     if (!ctx || ctx.state === 'running') return;
-    // Never let a stale pending resume block a fresh user gesture for more than 400ms
-    if (resumePending && (Date.now() - resumePending) < 400) return;
+    // Never let a stale pending resume block a real user gesture on iOS Safari!
+    if (!force && resumePending && (Date.now() - resumePending) < 400) return;
     resumePending = Date.now();
     try {
       const p = ctx.resume();
@@ -118,27 +127,46 @@ window.LSX = window.LSX || {};
     }
   }
 
-  function unlockAudio() {
+  function unlockAudio(ev) {
+    const isGesture = !ev || ev.isTrusted !== false;
     const ctx = getAudioCtx();
     if (!ctx) return;
-    safeResume(ctx);
-    if (!audioUnlocked && ctx.state === 'running') {
+    // Always attempt resume synchronously on a real gesture (fixes iPhone cold-start & 'interrupted' state)
+    if (isGesture) safeResume(ctx, true);
+    if (!audioUnlocked && isGesture) {
       try {
+        // Triggering a 1-sample silent buffer synchronously INSIDE the gesture unlocks WebKit audio
         const silent = ctx.createBuffer(1, 1, ctx.sampleRate);
         const src = ctx.createBufferSource();
         src.buffer = silent;
         src.connect(ctx.destination);
         src.start(0);
-        audioUnlocked = true;
+        if (ctx.state === 'running') audioUnlocked = true;
       } catch (_) {}
     }
   }
 
-  ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach((ev) => {
-    window.addEventListener(ev, unlockAudio, { passive: true });
+  // Capture phase so button handlers that call stopPropagation() never skip the unlock!
+  ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach((ev) => {
+    window.addEventListener(ev, unlockAudio, { passive: true, capture: true });
+  });
+  // On iPhone bfcache restore / app switcher return, mark audio for re-unlock on next real tap
+  window.addEventListener('pageshow', () => {
+    audioUnlocked = false;
+    resumePending = 0;
+    if (audioCtx && audioCtx.state === 'running' && window.LSX.music && window.LSX.music.onResumed) {
+      window.LSX.music.onResumed();
+    }
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') unlockAudio();
+    if (document.visibilityState === 'visible') {
+      resumePending = 0;
+      if (audioCtx && audioCtx.state === 'running' && window.LSX.music && window.LSX.music.onResumed) {
+        window.LSX.music.onResumed();
+      } else {
+        audioUnlocked = false;
+      }
+    }
   });
 
   function playTone(ctx, type, f0, f1, start, dur, gainPeak) {
