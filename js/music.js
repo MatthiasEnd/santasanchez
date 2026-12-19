@@ -111,8 +111,11 @@ window.LSX = window.LSX || {};
   let timer = null;
   let currentTrackName = null; // 'menu' | 'game' | null
   let musicGain = null;
+  let musicFilter = null;
   let startTime = 0;
   let scheduledUpTo = 0;
+  let trackPos = 0;
+  let tipsyLevel = 0; // 0 = sober, 0.25..1 = mulled wine muffled + slightly slower!
   let activeNodes = [];
   let gestureUnlocked = false;
 
@@ -121,9 +124,32 @@ window.LSX = window.LSX || {};
     if (!musicGain || musicGain.context !== ctx) {
       musicGain = ctx.createGain();
       musicGain.gain.value = 0.0001;
-      musicGain.connect(dest);
+      musicFilter = ctx.createBiquadFilter();
+      musicFilter.type = 'lowpass';
+      musicFilter.frequency.value = 16000;
+      musicFilter.Q.value = 0.7;
+      musicGain.connect(musicFilter);
+      musicFilter.connect(dest);
     }
     return musicGain;
+  }
+
+  function applyTipsyFilter(ctx) {
+    if (!musicFilter || !ctx) return;
+    const t = currentTrackName === 'game' ? tipsyLevel : 0;
+    // Exponential feel: 16000 Hz clear -> ~1600 Hz @ 0.5 -> ~560 Hz muffled @ 1.0
+    const cutoff = 16000 * Math.pow(560 / 16000, t);
+    const q = 0.7 + t * 0.65;
+    const now = ctx.currentTime;
+    musicFilter.frequency.setTargetAtTime(cutoff, now, 0.22);
+    musicFilter.Q.setTargetAtTime(q, now, 0.22);
+  }
+
+  function setTipsy(level) {
+    const clamped = Math.max(0, Math.min(1, Number(level) || 0));
+    tipsyLevel = clamped;
+    const ctx = window.LSX.getAudioContext ? window.LSX.getAudioContext() : null;
+    if (ctx && musicFilter) applyTipsyFilter(ctx);
   }
 
   function trackNode(node, endAt) {
@@ -227,21 +253,38 @@ window.LSX = window.LSX || {};
     if (scheduledUpTo < now - 0.1 || scheduledUpTo === 0) {
       startTime = now + 0.01;
       scheduledUpTo = startTime;
+      trackPos = 0;
     }
+
+    const t = currentTrackName === 'game' ? tipsyLevel : 0;
+    const tempoScale = 1 - t * 0.14; // 1.0 normal -> 0.86 minimally slower at 4 mugs
+    const durScale = 1 / tempoScale;
+    const detuneCents = t > 0.05 ? Math.sin(now * 1.4) * 14 * t : 0;
+
+    const tipsyFreq = (baseFreq, kind) => {
+      let cents = detuneCents;
+      // Occasionally hit a goofy slightly-off note on the melody when tipsy!
+      if (kind === 'mel' && t > 0.2 && Math.random() < (0.06 + 0.16 * t)) {
+        const slip = Math.random() < 0.5 ? -1 : 1;
+        cents += slip * (55 + Math.random() * 55) * t;
+      }
+      return cents ? baseFreq * Math.pow(2, cents / 1200) : baseFreq;
+    };
 
     while (scheduledUpTo < windowEnd) {
       const sliceStart = scheduledUpTo;
       const sliceEnd = sliceStart + SLICE;
-      const e0 = sliceStart - startTime;
-      const e1 = sliceEnd - startTime;
+      const e0 = trackPos;
+      const e1 = e0 + SLICE * tempoScale;
 
       if (e0 < tr.totalLen) {
         for (let i = 0; i < tr.events.length; i++) {
           const ev = tr.events[i];
           if (ev.t >= e0 && ev.t < e1) {
-            const evTime = startTime + ev.t;
-            if (ev.kind === 'mel') playCelesta(ctx, out, ev.freq, evTime, ev.dur);
-            else playHarp(ctx, out, ev.freq, evTime, ev.dur);
+            const evTime = sliceStart + (ev.t - e0) * durScale;
+            const freq = tipsyFreq(ev.freq, ev.kind);
+            if (ev.kind === 'mel') playCelesta(ctx, out, freq, evTime, ev.dur * durScale);
+            else playHarp(ctx, out, freq, evTime, ev.dur * durScale);
           }
         }
       } else {
@@ -254,12 +297,14 @@ window.LSX = window.LSX || {};
           const inWindow = r1 >= r0 ? (pos >= r0 && pos < r1) : (pos >= r0 || pos < r1);
           if (inWindow) {
             const delta = pos >= r0 ? (pos - r0) : (tr.loopLen - r0 + pos);
-            const evTime = sliceStart + delta;
-            if (ev.kind === 'mel') playCelesta(ctx, out, ev.freq, evTime, ev.dur);
-            else playHarp(ctx, out, ev.freq, evTime, ev.dur);
+            const evTime = sliceStart + delta * durScale;
+            const freq = tipsyFreq(ev.freq, ev.kind);
+            if (ev.kind === 'mel') playCelesta(ctx, out, freq, evTime, ev.dur * durScale);
+            else playHarp(ctx, out, freq, evTime, ev.dur * durScale);
           }
         }
       }
+      trackPos = e1;
       scheduledUpTo = sliceEnd;
     }
   }
@@ -296,7 +341,9 @@ window.LSX = window.LSX || {};
     if (!ctx) return;
     startTime = ctx.currentTime + 0.01;
     scheduledUpTo = startTime;
+    trackPos = 0;
     if (!timer) timer = setInterval(tick, TICK_MS);
+    applyTipsyFilter(ctx);
     setTargetGain(target === 'menu' ? 0.72 : 0.68);
     tick();
   }
@@ -332,5 +379,5 @@ window.LSX = window.LSX || {};
     else sync();
   });
 
-  window.LSX.music = { start, stop, setTrack, sync, onResumed };
+  window.LSX.music = { start, stop, setTrack, sync, onResumed, setTipsy };
 })();

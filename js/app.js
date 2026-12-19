@@ -66,7 +66,10 @@
       engine.start();
       syncPauseState();
     }
-    if (LSX.music) LSX.music.setTrack(name === 'game' ? 'game' : 'menu');
+    if (LSX.music) {
+      if (name !== 'game' && LSX.music.setTipsy) LSX.music.setTipsy(0);
+      LSX.music.setTrack(name === 'game' ? 'game' : 'menu');
+    }
   }
 
   function openSettings() {
@@ -123,6 +126,9 @@
     const badge = document.getElementById('drunk-badge');
     badge.textContent = t('hud.drunkAlert');
     badge.classList.toggle('hidden', !s.drunk);
+    if (LSX.music && LSX.music.setTipsy) {
+      LSX.music.setTipsy(s.drunk ? 1 : Math.min(0.85, (s.gluhwein || 0) / 4));
+    }
   }
 
   function showWinModal(info) {
