@@ -1119,13 +1119,17 @@ window.LSX = window.LSX || {};
       ctx.restore();
     }
 
-    drawWallAutotile(ctx, x, y, imgs, walls) {
+    drawWallAutotile(ctx, x, y, imgs, walls, pineSet) {
       const px = x * TILE;
       const py = y * TILE;
-      const hasN = walls.has(`${x},${y - 1}`);
-      const hasS = walls.has(`${x},${y + 1}`);
-      const hasW = walls.has(`${x - 1},${y}`);
-      const hasE = walls.has(`${x + 1},${y}`);
+      const isBrick = (nx, ny) => {
+        const k = `${nx},${ny}`;
+        return walls.has(k) && !pineSet.has(k);
+      };
+      const hasN = isBrick(x, y - 1);
+      const hasS = isBrick(x, y + 1);
+      const hasW = isBrick(x - 1, y);
+      const hasE = isBrick(x + 1, y);
 
       // Drop shadow cast southward onto dark slate roof
       if (!hasS) {
@@ -1278,11 +1282,13 @@ window.LSX = window.LSX || {};
         ctx.restore();
       }
 
-      // 2. Autotiled continuous brick walls (drawn under pines too so wall edges never break!)
+      // 2. Autotiled continuous brick walls (pines sit on dark cobblestone floor, never on top of walls!)
+      const pineSet = new Set(s.pines.map((p) => `${p.gx},${p.gy}`));
       for (let y = 0; y < ROWS; y++) {
         for (let x = 0; x < COLS; x++) {
-          if (s.walls.has(`${x},${y}`)) {
-            this.drawWallAutotile(ctx, x, y, imgs, s.walls);
+          const k = `${x},${y}`;
+          if (s.walls.has(k) && !pineSet.has(k)) {
+            this.drawWallAutotile(ctx, x, y, imgs, s.walls, pineSet);
           }
         }
       }
