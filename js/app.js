@@ -106,10 +106,17 @@
     document.getElementById('game-level-pill').textContent = lv.name[lang] || lv.name.en;
     document.getElementById('hud-moves').textContent = `${t('hud.moves')}: ${s.moves}`;
     document.getElementById('hud-cookies-val').textContent = `${s.cookies}`;
+    document.getElementById('hud-moves-mini').textContent = `${t('hud.moves')}: ${s.moves}`;
+    document.getElementById('hud-cookies-mini').textContent = `${s.cookies}`;
     document.getElementById('hud-gluhwein-label').textContent = t('hud.gluhwein');
     document.getElementById('hud-gluhwein-fill').style.width = `${(s.gluhwein / 4) * 100}%`;
     document.getElementById('hud-gluhwein-val').textContent = `${s.gluhwein}/4`;
     document.getElementById('btn-hud-undo').disabled = s.undoStack.length === 0 || s.won;
+
+    // Contextually hide the Glühwein vial when the level has no mulled wine & player is sober
+    const hasGluhwein = s.gluhwein > 0 || s.pickups.some((p) => p.kind === 'gluhwein');
+    const gluhWrap = document.querySelector('.gluhwein-wrap');
+    if (gluhWrap) gluhWrap.classList.toggle('gluh-empty', !hasGluhwein);
 
     const badge = document.getElementById('drunk-badge');
     badge.textContent = t('hud.drunkAlert');
