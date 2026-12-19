@@ -855,7 +855,7 @@ html, body {
 
 .level-hint {
   position: absolute;
-  bottom: 10px;
+  bottom: 64px;
   left: 50%;
   transform: translateX(-50%);
   max-width: 90%;
@@ -883,11 +883,16 @@ html, body {
   text-shadow: 0 2px 5px rgba(40, 10, 10, 0.8);
 }
 
-/* BOTTOM STORYBOOK HUD BAR — hand-painted aged walnut plank (hud_bar.png) */
+/* BOTTOM STORYBOOK HUD BAR - floats directly over the game canvas (zero solid background!) */
 .hud-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
   height: 10.6%;
   min-height: 52px;
-  background: url("../assets/ui/hud_bar.png") center / 100% 100% no-repeat;
+  background: transparent url("../assets/ui/hud_bar.png") center / 100% 100% no-repeat;
   border-top: none;
   box-shadow: none;
   color: #fdf3dc;
@@ -896,7 +901,7 @@ html, body {
   justify-content: space-between;
   padding: 2px clamp(30px, 4.8cqw, 48px) 7px;
   gap: 10px;
-  filter: drop-shadow(0 -4px 14px rgba(4, 8, 18, 0.6));
+  filter: drop-shadow(0 -4px 14px rgba(4, 8, 18, 0.65));
 }
 
 .hud-stats {
@@ -1281,8 +1286,9 @@ html, body {
     top: max(8px, env(safe-area-inset-top));
   }
   .hud-bar {
-    height: 52px;
-    min-height: 48px;
+    height: 50px;
+    min-height: 46px;
+    bottom: max(0px, env(safe-area-inset-bottom));
     padding: 2px max(34px, env(safe-area-inset-right)) 7px max(34px, env(safe-area-inset-left));
   }
   .menu-hero {

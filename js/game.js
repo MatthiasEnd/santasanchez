@@ -93,8 +93,9 @@ window.LSX = window.LSX || {};
       const { viewW, viewH } = this.getViewBounds();
       const pcx = s.player.x + TILE / 2;
       const pcy = s.player.y + TILE / 2;
+      const hudPad = viewH < H ? 52 / (this.viewScale || 1) : 0;
       this.camX = Math.max(0, Math.min(W - viewW, pcx - viewW / 2));
-      this.camY = Math.max(0, Math.min(H - viewH, pcy - viewH / 2));
+      this.camY = Math.max(0, Math.min(H - viewH + hudPad, pcy - viewH / 2));
     }
 
     updateCamera(dtSec) {
@@ -104,8 +105,9 @@ window.LSX = window.LSX || {};
       const { viewW, viewH } = this.getViewBounds();
       const pcx = s.player.x + TILE / 2;
       const pcy = s.player.y + TILE / 2;
+      const hudPad = viewH < H ? 52 / (this.viewScale || 1) : 0;
       const targetX = Math.max(0, Math.min(W - viewW, pcx - viewW / 2));
-      const targetY = Math.max(0, Math.min(H - viewH, pcy - viewH / 2));
+      const targetY = Math.max(0, Math.min(H - viewH + hudPad, pcy - viewH / 2));
       const cAlpha = 1 - Math.exp(-10 * dtSec);
       this.camX += (targetX - this.camX) * cAlpha;
       this.camY += (targetY - this.camY) * cAlpha;
