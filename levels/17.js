@@ -8,8 +8,8 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Hard+",
   name: { de: "17. Riss-Galerie", en: "17. Shattered Gallery" },
   hint: {
-    de: "Drei Kisten auf brüchigem Eis — einmal falsch zurück und der Weg ist weg!",
-    en: "Three gifts amid cracked snow and ice — step wrong once and you’re cut off!",
+    de: "Drei Kisten auf brüchigem Eis: einmal falsch zurück und der Weg ist weg!",
+    en: "Three gifts amid cracked snow and ice: step wrong once and you’re cut off!",
   },
   map: `
     XXXXXXXXXXXXXX

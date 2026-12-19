@@ -1,4 +1,4 @@
-// Lucky Sanchez: Christmas Special (v2.5) — Mobile-First Indie UI Router
+// Lucky Sanchez: Christmas Special (v2.5) - Mobile-First Indie UI Router
 (function () {
   const LSX = window.LSX;
   const t = (path) => LSX.t(LSX.storage.get().lang, path);

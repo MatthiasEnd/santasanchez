@@ -8,8 +8,8 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Expert",
   name: { de: "22. Bruch-Schleuse", en: "22. Shattered Airlock" },
   hint: {
-    de: "Brüchiger Schnee + Glühwein + 3 Geschenke — jede Brücke zählt nur einmal!",
-    en: "Cracked snow + mulled wine + 3 gifts — every single bridge counts once!",
+    de: "Brüchiger Schnee + Glühwein + 3 Geschenke: jede Brücke zählt nur einmal!",
+    en: "Cracked snow + mulled wine + 3 gifts: every single bridge counts once!",
   },
   map: `
     XXXXXXXXXXXXXX

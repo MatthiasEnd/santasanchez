@@ -8,8 +8,8 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Expert",
   name: { de: "20. Der Zucker-Schlosser", en: "20. Candy Locksmith" },
   hint: {
-    de: "3 Geschenke, 4 Schalter — du musst erst Rot lösen, den Schlüssel holen und dann Blau bauen!",
-    en: "3 gifts, 4 switches — solve red for the key, then rebuild everything for blue!",
+    de: "3 Geschenke, 4 Schalter: du musst erst Rot lösen, den Schlüssel holen und dann Blau bauen!",
+    en: "3 gifts, 4 switches: solve red for the key, then rebuild everything for blue!",
   },
   map: `
     XXXXXXXXXXXXXX

@@ -8,8 +8,8 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Hard",
   name: { de: "14. Gefrorenes Lager", en: "14. Frozen Warehouse" },
   hint: {
-    de: "Drei Geschenke auf halbgefrorenem Dach — rot öffnet den Schlüssel, blau das Ziel!",
-    en: "Three gifts on a half-frozen roof — red unlocks the key, blue the chimney!",
+    de: "Drei Geschenke auf halbgefrorenem Dach: rot öffnet den Schlüssel, blau das Ziel!",
+    en: "Three gifts on a half-frozen roof: red unlocks the key, blue the chimney!",
   },
   map: `
     XXXXXXXXXXXXXX

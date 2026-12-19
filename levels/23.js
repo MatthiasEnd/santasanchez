@@ -8,14 +8,14 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Master",
   name: { de: "23. Das große Dorf", en: "23. Grand Gauntlet" },
   hint: {
-    de: "3 Geschenke, 4 Schalter, enge Gassen, Wachhund & Laser — echtes Ausdauer-Puzzle!",
-    en: "3 gifts, 4 switches, narrow alleys, hound & laser — true endurance puzzle!",
+    de: "3 Geschenke, 4 Schalter, enge Gassen, Wachhund & Laser: echtes Ausdauer-Puzzle!",
+    en: "3 gifts, 4 switches, narrow alleys, hound & laser: true endurance puzzle!",
   },
   map: `
     XXXXXXXXXXXXXX
     X-O-H----X--SX
     X--X-#-X-l---X
-    X--I-#-I-X-a-X
+    X--I-#-I-XaaaX
     X--X---X-XXXXX
     X--R-#-R-X-V-X
     X-*--X---t---X

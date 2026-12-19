@@ -33,7 +33,7 @@ window.LSX = window.LSX || {};
     return { events, totalLen: cursor, loopStart, loopLen: cursor - loopStart };
   }
 
-  // 1) "Greensleeves" — In-Game puzzle theme (A minor, 3/4 waltz)
+  // 1) "Greensleeves" - In-Game puzzle theme (A minor, 3/4 waltz)
   const GREENSLEEVES = compileTrack([
     // Pickup bar
     [[N.A3, N.E4, N.A4], [[null, 2], [N.A4, 1]]],
@@ -75,7 +75,7 @@ window.LSX = window.LSX || {};
     [[N.A3, N.E4, N.A4], [[null, 2], [N.A4, 1]]],
   ], 0.455, 3, 1);
 
-  // 2) "Deck the Halls" — Main Menu & Submenus theme (C major, bright 4/4)
+  // 2) "Deck the Halls" - Main Menu & Submenus theme (C major, bright 4/4)
   const DECK_THE_HALLS = compileTrack([
     // Line 1
     [[N.C4, N.E4, N.G4, N.E4], [[N.G5, 1.5], [N.F5, 0.5], [N.E5, 1], [N.D5, 1]]],

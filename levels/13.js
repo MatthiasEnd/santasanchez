@@ -8,8 +8,8 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Hard",
   name: { de: "13. Drei Kisten", en: "13. Three-Gift Squeeze" },
   hint: {
-    de: "Schlüssel hinter Rot, Schornstein hinter Blau — nutze alle drei Geschenke clever!",
-    en: "Key behind red, chimney behind blue — maneuver all three gifts carefully!",
+    de: "Schlüssel hinter Rot, Schornstein hinter Blau: nutze alle drei Geschenke clever!",
+    en: "Key behind red, chimney behind blue: maneuver all three gifts carefully!",
   },
   map: `
     XXXXXXXXXXXXXX

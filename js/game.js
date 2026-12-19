@@ -1,4 +1,4 @@
-// Lucky Sanchez: Christmas Special (v2.0) — Watercolor Top-Down Puzzle Engine
+// Lucky Sanchez: Christmas Special (v2.0) - Watercolor Top-Down Puzzle Engine
 // 14x9 grid @ 64px = 896x576 canvas, smooth tweening, Tap-to-Walk (BFS), ice sliding,
 // cracked snow, fairy-light warning lasers, patrolling watchdogs, lantern light & snowstorm!
 window.LSX = window.LSX || {};
@@ -860,37 +860,76 @@ window.LSX = window.LSX || {};
       ctx.restore();
     }
 
-    drawFairyLaser(ctx, lz, time) {
-      const x = lz.gx * TILE;
-      const y = lz.gy * TILE;
-      const isH = lz.orient === 'h';
+    // Group adjacent same-orientation fairy-light tiles into continuous wall-to-wall strings
+    getLaserRuns(lasers) {
+      const hSet = new Map();
+      const vSet = new Map();
+      for (const lz of lasers) {
+        const key = `${lz.gx},${lz.gy}`;
+        if (lz.orient === 'h') hSet.set(key, lz);
+        else vSet.set(key, lz);
+      }
+      const runs = [];
+      const seenH = new Set();
+      for (const lz of hSet.values()) {
+        const k = `${lz.gx},${lz.gy}`;
+        if (seenH.has(k)) continue;
+        let x0 = lz.gx;
+        while (hSet.has(`${x0 - 1},${lz.gy}`)) x0--;
+        let x1 = lz.gx;
+        while (hSet.has(`${x1 + 1},${lz.gy}`)) x1++;
+        for (let x = x0; x <= x1; x++) seenH.add(`${x},${lz.gy}`);
+        runs.push({ orient: 'h', gx0: x0, gy0: lz.gy, gx1: x1, gy1: lz.gy, phase: lz.phase });
+      }
+      const seenV = new Set();
+      for (const lz of vSet.values()) {
+        const k = `${lz.gx},${lz.gy}`;
+        if (seenV.has(k)) continue;
+        let y0 = lz.gy;
+        while (vSet.has(`${lz.gx},${y0 - 1}`)) y0--;
+        let y1 = lz.gy;
+        while (vSet.has(`${lz.gx},${y1 + 1}`)) y1++;
+        for (let y = y0; y <= y1; y++) seenV.add(`${lz.gx},${y}`);
+        runs.push({ orient: 'v', gx0: lz.gx, gy0: y0, gx1: lz.gx, gy1: y1, phase: lz.phase });
+      }
+      return runs;
+    }
+
+    drawFairyLaserRun(ctx, run, time) {
+      const isH = run.orient === 'h';
+      const xStart = run.gx0 * TILE;
+      const yStart = run.gy0 * TILE;
+      const xEnd = (run.gx1 + 1) * TILE;
+      const yEnd = (run.gy1 + 1) * TILE;
+      const span = isH ? (run.gx1 - run.gx0 + 1) : (run.gy1 - run.gy0 + 1);
       ctx.save();
 
-      // Dark wrought-iron mounting brackets
+      // Wrought-iron mounting brackets ONLY on the two outer wall ends!
       ctx.fillStyle = '#2d1e14';
       ctx.strokeStyle = '#c9a45c';
       ctx.lineWidth = 1.5;
       if (isH) {
-        ctx.fillRect(x, y + 24, 7, 16);
-        ctx.strokeRect(x, y + 24, 7, 16);
-        ctx.fillRect(x + TILE - 7, y + 24, 7, 16);
-        ctx.strokeRect(x + TILE - 7, y + 24, 7, 16);
+        ctx.fillRect(xStart, yStart + 24, 7, 16);
+        ctx.strokeRect(xStart, yStart + 24, 7, 16);
+        ctx.fillRect(xEnd - 7, yStart + 24, 7, 16);
+        ctx.strokeRect(xEnd - 7, yStart + 24, 7, 16);
       } else {
-        ctx.fillRect(x + 24, y, 16, 7);
-        ctx.strokeRect(x + 24, y, 16, 7);
-        ctx.fillRect(x + 24, y + TILE - 7, 16, 7);
-        ctx.strokeRect(x + 24, y + TILE - 7, 16, 7);
+        ctx.fillRect(xStart + 24, yStart, 16, 7);
+        ctx.strokeRect(xStart + 24, yStart, 16, 7);
+        ctx.fillRect(xStart + 24, yEnd - 7, 16, 7);
+        ctx.strokeRect(xStart + 24, yEnd - 7, 16, 7);
       }
 
-      // Slightly drooping fairy-light wire (quadratic Bezier!)
-      const x0 = isH ? x + 5 : x + 32;
-      const y0 = isH ? y + 32 : y + 5;
-      const x1 = isH ? x + TILE - 5 : x + 32;
-      const y1 = isH ? y + 32 : y + TILE - 5;
-      const cx = isH ? x + 32 : x + 38;
-      const cy = isH ? y + 38 : y + 32;
+      // Single continuous sagging Bezier cord from wall to wall
+      const x0 = isH ? xStart + 5 : xStart + 32;
+      const y0 = isH ? yStart + 32 : yStart + 5;
+      const x1 = isH ? xEnd - 5 : xStart + 32;
+      const y1 = isH ? yStart + 32 : yEnd - 5;
+      const droop = Math.min(20, 6 + span * 3.5);
+      const cx = isH ? (x0 + x1) / 2 : xStart + 32 + droop;
+      const cy = isH ? yStart + 32 + droop : (y0 + y1) / 2;
 
-      if (lz.phase === 'on') {
+      if (run.phase === 'on') {
         ctx.save();
         ctx.strokeStyle = 'rgba(251, 191, 36, 0.38)';
         ctx.lineWidth = 10;
@@ -907,38 +946,37 @@ window.LSX = window.LSX || {};
         ctx.restore();
       }
 
-      // Visible dark cord (ALWAYS visible so it reads unmistakably as a string of fairy lights!)
-      ctx.strokeStyle = lz.phase === 'warn' ? '#d97706' : '#1f2937';
+      ctx.strokeStyle = run.phase === 'warn' ? '#d97706' : '#1f2937';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(x0, y0);
       ctx.quadraticCurveTo(cx, cy, x1, y1);
       ctx.stroke();
 
-      // 5 cute colored bulbs strung along the Bezier cord
       const bulbColorsOn = ['#ef4444', '#fde047', '#22c55e', '#38bdf8', '#fb923c'];
       const bulbColorsOff = ['#574141', '#5a533c', '#3c4d42', '#3a4b56', '#594739'];
-      for (let i = 0; i < 5; i++) {
-        const t = (i + 1) / 6;
+      const bulbCount = Math.max(4, span * 4);
+      for (let i = 0; i < bulbCount; i++) {
+        const t = (i + 1) / (bulbCount + 1);
         const inv = 1 - t;
         const bx = inv * inv * x0 + 2 * inv * t * cx + t * t * x1;
         const by = inv * inv * y0 + 2 * inv * t * cy + t * t * y1;
+        const cIdx = i % 5;
 
-        // Tiny brass bulb socket
         ctx.fillStyle = '#3b281c';
         ctx.beginPath();
         ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
         ctx.fill();
 
-        if (lz.phase === 'on') {
+        if (run.phase === 'on') {
           ctx.save();
           ctx.globalAlpha = 0.35;
-          ctx.fillStyle = bulbColorsOn[i];
+          ctx.fillStyle = bulbColorsOn[cIdx];
           ctx.beginPath();
           ctx.arc(bx, by + (isH ? 3 : 0), 9.5, 0, Math.PI * 2);
           ctx.fill();
           ctx.globalAlpha = 1;
-          ctx.fillStyle = bulbColorsOn[i];
+          ctx.fillStyle = bulbColorsOn[cIdx];
           ctx.beginPath();
           ctx.arc(bx, by + (isH ? 3 : 0), 4.6, 0, Math.PI * 2);
           ctx.fill();
@@ -947,7 +985,7 @@ window.LSX = window.LSX || {};
           ctx.arc(bx - 1, by + (isH ? 2 : -1), 1.6, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
-        } else if (lz.phase === 'warn') {
+        } else if (run.phase === 'warn') {
           const pulse = 0.55 + Math.sin(time * 30 + i) * 0.45;
           ctx.save();
           ctx.globalAlpha = pulse;
@@ -957,7 +995,7 @@ window.LSX = window.LSX || {};
           ctx.fill();
           ctx.restore();
         } else {
-          ctx.fillStyle = bulbColorsOff[i];
+          ctx.fillStyle = bulbColorsOff[cIdx];
           ctx.beginPath();
           ctx.arc(bx, by + (isH ? 3 : 0), 3.6, 0, Math.PI * 2);
           ctx.fill();
@@ -1197,8 +1235,8 @@ window.LSX = window.LSX || {};
       }
 
       // 9. Fairy-light Lasers
-      for (const lz of s.lasers) {
-        this.drawFairyLaser(ctx, lz, s.time);
+      for (const run of this.getLaserRuns(s.lasers)) {
+        this.drawFairyLaserRun(ctx, run, s.time);
       }
 
       // 10. Patrolling Watchdogs + warm sight cone 1 tile ahead
@@ -1320,19 +1358,11 @@ window.LSX = window.LSX || {};
         lctx.fill();
       }
 
-      // Watchdog's light pool + forward sight cone
+      // Watchdog's lamp beam ONLY (the dog body itself stays unlit in shadow!)
       for (const dog of s.dogs) {
         const dcx = dog.x + TILE / 2;
         const dcy = dog.y + TILE / 2;
         const angle = dog.axis === 'h' ? (dog.dir > 0 ? 0 : Math.PI) : (dog.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
-
-        const dg = lctx.createRadialGradient(dcx, dcy, 16, dcx, dcy, 96);
-        dg.addColorStop(0, 'rgba(0,0,0,0.95)');
-        dg.addColorStop(1, 'rgba(0,0,0,0)');
-        lctx.fillStyle = dg;
-        lctx.beginPath();
-        lctx.arc(dcx, dcy, 96, 0, Math.PI * 2);
-        lctx.fill();
 
         const sx = dog.gx + (dog.axis === 'h' ? dog.dir : 0);
         const sy = dog.gy + (dog.axis === 'v' ? dog.dir : 0);
@@ -1340,16 +1370,16 @@ window.LSX = window.LSX || {};
           lctx.save();
           lctx.translate(dcx, dcy);
           lctx.rotate(angle);
-          const cg = lctx.createLinearGradient(0, 0, TILE + 70, 0);
+          const cg = lctx.createLinearGradient(16, 0, TILE + 76, 0);
           cg.addColorStop(0, 'rgba(0,0,0,1)');
-          cg.addColorStop(0.7, 'rgba(0,0,0,0.8)');
+          cg.addColorStop(0.68, 'rgba(0,0,0,0.78)');
           cg.addColorStop(1, 'rgba(0,0,0,0)');
           lctx.fillStyle = cg;
           lctx.beginPath();
-          lctx.moveTo(0, -14);
-          lctx.lineTo(TILE + 70, -48);
-          lctx.lineTo(TILE + 70, 48);
-          lctx.lineTo(0, 14);
+          lctx.moveTo(16, -12);
+          lctx.lineTo(TILE + 76, -48);
+          lctx.lineTo(TILE + 76, 48);
+          lctx.lineTo(16, 12);
           lctx.closePath();
           lctx.fill();
           lctx.restore();

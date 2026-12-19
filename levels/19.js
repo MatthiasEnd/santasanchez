@@ -8,8 +8,8 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Very Hard",
   name: { de: "19. Vier-Ecken-Kreuz", en: "19. Four-Corner Cross" },
   hint: {
-    de: "3 Geschenke für 4 Schalter — Rot öffnet den Schlüssel, Blau den Schornstein!",
-    en: "3 gifts for 4 switches — red opens the key, blue opens the chimney!",
+    de: "3 Geschenke für 4 Schalter: Rot öffnet den Schlüssel, Blau den Schornstein!",
+    en: "3 gifts for 4 switches: red opens the key, blue opens the chimney!",
   },
   map: `
     XXXXXXXXXXXXXX

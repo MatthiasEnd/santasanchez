@@ -8,8 +8,8 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Easy",
   name: { de: "2. Zwei Farben", en: "2. Two Colors" },
   hint: {
-    de: "Erst Rot öffnen, dann Blau freischalten — kein Tor lässt sich umlaufen!",
-    en: "Open red first, then unlock blue — neither gate can be bypassed!",
+    de: "Erst Rot öffnen, dann Blau freischalten: kein Tor lässt sich umlaufen!",
+    en: "Open red first, then unlock blue: neither gate can be bypassed!",
   },
   map: `
     XXXXXXXXXXXXXX

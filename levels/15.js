@@ -8,8 +8,8 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Hard",
   name: { de: "15. Punsch-Täuschung", en: "15. Mulled Mirage" },
   hint: {
-    de: "4 Glühwein drehen deine Steuerung — plane beide Farben und die Lebkuchen voraus!",
-    en: "4 mulled wines flip controls 90° — plan both colors and cookies ahead!",
+    de: "4 Glühwein drehen deine Steuerung: plane beide Farben und die Lebkuchen voraus!",
+    en: "4 mulled wines flip controls 90°: plan both colors and cookies ahead!",
   },
   map: `
     XXXXXXXXXXXXXX

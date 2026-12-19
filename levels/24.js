@@ -8,8 +8,8 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Grandmaster",
   name: { de: "24. Heiligabend-Finale", en: "24. Christmas Eve Master" },
   hint: {
-    de: "Das ultimative Meisterstück: erst Rot (Schlüssel), dann die Kisten für Blau umbauen — mit Eis, Riss, Laser & Hund!",
-    en: "The ultimate masterpiece: solve red for the key, rebuild for blue — with ice, cracks, laser & hound!",
+    de: "Das ultimative Meisterstück: erst Rot (Schlüssel), dann die Kisten für Blau umbauen: mit Eis, Riss, Laser & Hund!",
+    en: "The ultimate masterpiece: solve red for the key, rebuild for blue: with ice, cracks, laser & hound!",
   },
   map: `
     XXXXXXXXXXXXXX
@@ -18,8 +18,8 @@ window.LSX_REGISTER_LEVEL({
     X-I-#--I-X-*-X
     X---X-X--XXXXX
     X-R-#--R-X-b-X
-    X--BX-~~-t---X
-    X--*--+--X--ZX
+    X--BX-~~-t-b-X
+    X--*--+--X-bZX
     XXXXXXXXXXXXXX
   `,
 });

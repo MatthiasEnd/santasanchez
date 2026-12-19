@@ -8,8 +8,8 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Hard-",
   name: { de: "12. Hund & Schalter", en: "12. Hound & Switches" },
   hint: {
-    de: "Schiebe genau zwischen den Runden des Wachhundes — erst Schlüssel, dann Schornstein.",
-    en: "Push between the watchdog’s patrols — key behind red, chimney behind blue.",
+    de: "Schiebe genau zwischen den Runden des Wachhundes: erst Schlüssel, dann Schornstein.",
+    en: "Push between the watchdog’s patrols: key behind red, chimney behind blue.",
   },
   map: `
     XXXXXXXXXXXXXX
@@ -18,8 +18,8 @@ window.LSX_REGISTER_LEVEL({
     X-I-#-I--X---X
     X--------XXXXX
     X-P---#--X-b-X
-    X---*-R--t---X
-    X--------X--ZX
+    X---*-R--t-b-X
+    X--------X-bZX
     XXXXXXXXXXXXXX
   `,
 });

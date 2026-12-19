@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Santa Sanchez Level Editor</title>
+  <style>
+    :root {
+      --bg: #111a2d;
+      --panel: #19243d;
+      --panel-2: #223050;
+      --ink: #fdf3dc;
+      --muted: #b7c4db;
+      --gold: #e5bb66;
+      --red: #c83d3d;
+      --green: #4ade80;
+      --warn: #fbbf24;
+      --border: rgba(229, 187, 102, 0.32);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 30% 10%, #233352 0%, #0e1626 100%);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 20px; color: var(--gold); letter-spacing: 0.02em; }
+    header .sub { font-size: 12px; color: var(--muted); }
+    .layout {
+      display: grid;
+      grid-template-columns: 220px 1fr 300px;
+      gap: 14px;
+      align-items: start;
+      max-width: 1420px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1120px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+    .card h2 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+    .palette {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+    .tool-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-2);
+      color: var(--ink);
+      border: 1.5px solid transparent;
+      border-radius: 8px;
+      padding: 5px 6px;
+      font-size: 11.5px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .tool-btn:hover { border-color: rgba(229, 187, 102, 0.5); }
+    .tool-btn.active { border-color: var(--gold); background: rgba(229, 187, 102, 0.18); font-weight: 700; }
+    .tool-icon {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      background: #0f172a;
+      font-weight: 800;
+      font-size: 12px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .tool-icon img { width: 100%; height: 100%; object-fit: contain; }
+    .tool-icon.blue-tint img { filter: hue-rotate(210deg) saturate(1.18); }
+
+    .grid-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .toolbar {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    select, input, textarea, button {
+      font-family: inherit;
+      font-size: 13px;
+    }
+    select, input[type="text"], input[type="number"], textarea {
+      background: #0f172a;
+      color: var(--ink);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+    .btn {
+      background: var(--panel-2);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #2d3e66; }
+    .btn.primary { background: var(--red); border-color: #f87171; color: #fff; }
+    .btn.gold { background: var(--gold); border-color: #fde68a; color: #241608; }
+
+    canvas#editor-canvas {
+      width: 100%;
+      max-width: 896px;
+      height: auto;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: #0c1220;
+      cursor: crosshair;
+      touch-action: none;
+      display: block;
+    }
+    .hint-bar {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .field { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
+    .field label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .status-box {
+      background: #0d1424;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      min-height: 76px;
+      white-space: pre-wrap;
+    }
+    .status-box.ok { border-color: var(--green); color: #dcfce7; }
+    .status-box.err { border-color: #f87171; color: #fee2e2; }
+    .status-box.warn { border-color: var(--warn); color: #fef3c7; }
+    textarea#export-box {
+      width: 100%;
+      height: 190px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.35;
+      margin-top: 6px;
+    }
+    .check-list { list-style: none; font-size: 12px; display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
+    .check-list li.ok { color: var(--green); }
+    .check-list li.bad { color: #f87171; }
+    .check-list li.warn { color: var(--warn); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Santa Sanchez Level Editor</h1>
+      <div class="sub">Eigenständiges Werkzeug (14×9 Raster, Anti-Bypass-Prüfung &amp; BFS-Solver)</div>
+    </div>
+    <div class="row">
+      <button id="btn-new" class="btn" type="button">Neues leeres Level</button>
+      <select id="load-select" aria-label="Level laden"></select>
+      <button id="btn-load" class="btn" type="button">Laden</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left: Tile Palette -->
+    <aside class="card">
+      <h2>Werkzeuge</h2>
+      <div id="palette" class="palette"></div>
+      <div style="margin-top:12px;">
+        <h2>Live-Prüfung</h2>
+        <ul id="checks" class="check-list"></ul>
+      </div>
+    </aside>
+
+    <!-- Center: Interactive 14x9 Canvas -->
+    <section class="card grid-wrap">
+      <div class="toolbar">
+        <div class="row">
+          <button id="btn-solve" class="btn gold" type="button">Lösbarkeit &amp; Anti-Bypass testen</button>
+          <button id="btn-apply-par" class="btn" type="button" disabled>Par übernehmen</button>
+        </div>
+        <div class="row">
+          <button id="btn-clear-inner" class="btn" type="button">Innen leeren</button>
+          <button id="btn-seal-border" class="btn" type="button">Außenwand schließen</button>
+        </div>
+      </div>
+
+      <canvas id="editor-canvas" width="896" height="576"></canvas>
+      <div class="hint-bar">Linksklick / Ziehen: Zeichnen | Rechtsklick: Radierer (-) | Tasten: 1-9 zum Wechseln</div>
+
+      <div id="solver-status" class="status-box" style="width:100%;">Bereit. Klicke auf „Lösbarkeit &amp; Anti-Bypass testen“, um das Level mit dem echten BFS-Solver zu prüfen.</div>
+    </section>
+
+    <!-- Right: Metadata & Export/Import -->
+    <aside class="card">
+      <h2>Level-Daten</h2>
+      <div class="field-grid">
+        <div class="field">
+          <label for="meta-num">Level Nr.</label>
+          <input id="meta-num" type="number" min="1" max="99" value="25" />
+        </div>
+        <div class="field">
+          <label for="meta-chapter">Advent (1-4)</label>
+          <input id="meta-chapter" type="number" min="1" max="4" value="4" />
+        </div>
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <label for="meta-par">Par (Züge)</label>
+          <input id="meta-par" type="number" min="1" max="999" value="40" />
+        </div>
+        <div class="field">
+          <label for="meta-diff">Schwierigkeit</label>
+          <input id="meta-diff" type="text" value="Hard" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="meta-name-de">Name (DE)</label>
+        <input id="meta-name-de" type="text" value="25. Neues Level" />
+      </div>
+      <div class="field">
+        <label for="meta-name-en">Name (EN)</label>
+        <input id="meta-name-en" type="text" value="25. New Level" />
+      </div>
+      <div class="field">
+        <label for="meta-hint-de">Hinweis (DE)</label>
+        <input id="meta-hint-de" type="text" value="" />
+      </div>
+      <div class="field">
+        <label for="meta-hint-en">Hinweis (EN)</label>
+        <input id="meta-hint-en" type="text" value="" />
+      </div>
+
+      <h2 style="margin-top:10px;">Export / Import</h2>
+      <div class="row">
+        <button id="btn-export" class="btn primary" type="button">JS generieren</button>
+        <button id="btn-copy" class="btn" type="button">Kopieren</button>
+        <button id="btn-download" class="btn" type="button">Download</button>
+        <button id="btn-import" class="btn" type="button">Import</button>
+      </div>
+      <textarea id="export-box" spellcheck="false" placeholder="Hier erscheint die fertige levels/XX.js Datei (oder füge ASCII/JS ein und klicke Import)."></textarea>
+    </aside>
+  </main>
+
+  <!-- Load existing levels so they can be picked right from the dropdown -->
+  <script src="js/levels.js"></script>
+  <script src="levels/01.js"></script>
+  <script src="levels/02.js"></script>
+  <script src="levels/03.js"></script>
+  <script src="levels/04.js"></script>
+  <script src="levels/05.js"></script>
+  <script src="levels/06.js"></script>
+  <script src="levels/07.js"></script>
+  <script src="levels/08.js"></script>
+  <script src="levels/09.js"></script>
+  <script src="levels/10.js"></script>
+  <script src="levels/11.js"></script>
+  <script src="levels/12.js"></script>
+  <script src="levels/13.js"></script>
+  <script src="levels/14.js"></script>
+  <script src="levels/15.js"></script>
+  <script src="levels/16.js"></script>
+  <script src="levels/17.js"></script>
+  <script src="levels/18.js"></script>
+  <script src="levels/19.js"></script>
+  <script src="levels/20.js"></script>
+  <script src="levels/21.js"></script>
+  <script src="levels/22.js"></script>
+  <script src="levels/23.js"></script>
+  <script src="levels/24.js"></script>
+
+  <script>
+    (function () {
+      const COLS = 14;
+      const ROWS = 9;
+      const TILE = 64;
+
+      const TOOLS = [
+        { ch: 'X', label: 'Mauer', img: 'assets/sprites/tile_brick_wall.png' },
+        { ch: '-', label: 'Boden', img: 'assets/sprites/tile_roof_dark.png' },
+        { ch: 'P', label: 'Tanne', img: 'assets/sprites/pine.png' },
+        { ch: 'O', label: 'Start', img: 'assets/sprites/santa_0.png' },
+        { ch: 'S', label: 'Schlüssel', img: 'assets/sprites/key.png' },
+        { ch: 'Z', label: 'Kamin', img: 'assets/sprites/chimney_closed.png' },
+        { ch: '#', label: 'Geschenk', img: 'assets/sprites/gift.png' },
+        { ch: 'I', label: 'Rot Schalter', img: 'assets/sprites/switch_red.png' },
+        { ch: 'l', label: 'Rot Tür |', img: 'assets/sprites/candycane.png' },
+        { ch: 'L', label: 'Rot Tür -', img: 'assets/sprites/candycane.png' },
+        { ch: 'R', label: 'Blau Schalter', img: 'assets/sprites/switch_blue.png' },
+        { ch: 't', label: 'Blau Tür |', img: 'assets/sprites/candycane.png', blue: true },
+        { ch: 'T', label: 'Blau Tür -', img: 'assets/sprites/candycane.png', blue: true },
+        { ch: '~', label: 'Glatteis', img: 'assets/sprites/tile_ice.png' },
+        { ch: 'B', label: 'Riss-Schnee', img: 'assets/sprites/tile_cracked.png' },
+        { ch: '*', label: 'Lebkuchen', img: 'assets/sprites/gingerbread.png' },
+        { ch: '+', label: 'Glühwein', img: 'assets/sprites/gluhwein.png' },
+        { ch: 'a', label: 'Kette horiz.', txt: '===', color: '#fbbf24' },
+        { ch: 'b', label: 'Kette vert.', txt: '|||', color: '#fbbf24' },
+        { ch: 'H', label: 'Hund horiz.', img: 'assets/sprites/watchdog.png' },
+        { ch: 'V', label: 'Hund vert.', img: 'assets/sprites/watchdog.png' },
+      ];
+
+      const sprites = {};
+      const SPRITE_LIST = [
+        ['wall', 'assets/sprites/tile_brick_wall.png'],
+        ['floor', 'assets/sprites/tile_roof_dark.png'],
+        ['ice', 'assets/sprites/tile_ice.png'],
+        ['cracked', 'assets/sprites/tile_cracked.png'],
+        ['pine', 'assets/sprites/pine.png'],
+        ['santa', 'assets/sprites/santa_0.png'],
+        ['key', 'assets/sprites/key.png'],
+        ['chimney', 'assets/sprites/chimney_closed.png'],
+        ['gift', 'assets/sprites/gift.png'],
+        ['swRed', 'assets/sprites/switch_red.png'],
+        ['swBlue', 'assets/sprites/switch_blue.png'],
+        ['candy', 'assets/sprites/candycane.png'],
+        ['cookie', 'assets/sprites/gingerbread.png'],
+        ['gluh', 'assets/sprites/gluhwein.png'],
+        ['dog', 'assets/sprites/watchdog.png'],
+      ];
+      let blueCandy = null;
+      SPRITE_LIST.forEach(([k, src]) => {
+        const im = new Image();
+        im.onload = () => {
+          if (k === 'candy') {
+            const c = document.createElement('canvas');
+            c.width = im.naturalWidth;
+            c.height = im.naturalHeight;
+            const cx = c.getContext('2d');
+            cx.filter = 'hue-rotate(210deg) saturate(1.18)';
+            cx.drawImage(im, 0, 0);
+            blueCandy = c;
+          }
+          render();
+        };
+        im.src = src;
+        sprites[k] = im;
+      });
+
+      let grid = emptyGrid();
+      let selectedTool = 'X';
+      let suggestedPar = null;
+      let painting = false;
+      let paintChar = 'X';
+
+      const canvas = document.getElementById('editor-canvas');
+      const ctx = canvas.getContext('2d');
+      const statusBox = document.getElementById('solver-status');
+      const checksEl = document.getElementById('checks');
+      const exportBox = document.getElementById('export-box');
+      const btnApplyPar = document.getElementById('btn-apply-par');
+
+      function emptyGrid() {
+        const g = [];
+        for (let y = 0; y < ROWS; y++) {
+          const row = [];
+          for (let x = 0; x < COLS; x++) {
+            row.push(y === 0 || y === ROWS - 1 || x === 0 || x === COLS - 1 ? 'X' : '-');
+          }
+          g.push(row);
+        }
+        return g;
+      }
+
+      // Build palette
+      const paletteEl = document.getElementById('palette');
+      TOOLS.forEach((tool) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tool-btn' + (tool.ch === selectedTool ? ' active' : '');
+        b.dataset.ch = tool.ch;
+        const icon = document.createElement('span');
+        icon.className = 'tool-icon' + (tool.blue ? ' blue-tint' : '');
+        if (tool.img) {
+          const im = document.createElement('img');
+          im.src = tool.img;
+          im.alt = '';
+          icon.appendChild(im);
+        } else {
+          icon.textContent = tool.txt;
+          icon.style.color = tool.color || '#fff';
+        }
+        const lbl = document.createElement('span');
+        lbl.textContent = `${tool.label}`;
+        b.appendChild(icon);
+        b.appendChild(lbl);
+        b.addEventListener('click', () => selectTool(tool.ch));
+        paletteEl.appendChild(b);
+      });
+
+      function selectTool(ch) {
+        selectedTool = ch;
+        paletteEl.querySelectorAll('.tool-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.ch === ch);
+        });
+      }
+
+      // Populate dropdown with existing 24 levels
+      const loadSelect = document.getElementById('load-select');
+      (window.LSX_LEVELS || []).forEach((lv) => {
+        if (!lv) return;
+        const opt = document.createElement('option');
+        opt.value = lv.id;
+        opt.textContent = lv.name.de;
+        loadSelect.appendChild(opt);
+      });
+
+      function loadLevelObj(lv) {
+        if (!lv) return;
+        grid = lv.rows.map((r) => r.split(''));
+        document.getElementById('meta-num').value = lv.id + 1;
+        document.getElementById('meta-chapter').value = lv.chapter || Math.floor(lv.id / 6) + 1;
+        document.getElementById('meta-par').value = lv.par || 40;
+        document.getElementById('meta-diff').value = lv.difficulty || 'Medium';
+        document.getElementById('meta-name-de').value = lv.name.de || '';
+        document.getElementById('meta-name-en').value = lv.name.en || '';
+        document.getElementById('meta-hint-de').value = (lv.hint && lv.hint.de) || '';
+        document.getElementById('meta-hint-en').value = (lv.hint && lv.hint.en) || '';
+        suggestedPar = null;
+        btnApplyPar.disabled = true;
+        render();
+        updateChecks();
+        generateExport();
+      }
+
+      document.getElementById('btn-load').addEventListener('click', () => {
+        const id = parseInt(loadSelect.value, 10);
+        loadLevelObj(window.LSX_LEVELS[id]);
+      });
+
+      document.getElementById('btn-new').addEventListener('click', () => {
+        grid = emptyGrid();
+        grid[1][2] = 'O';
+        grid[1][12] = 'S';
+        grid[7][12] = 'Z';
+        document.getElementById('meta-num').value = (window.LSX_LEVELS.length || 24) + 1;
+        document.getElementById('meta-name-de').value = '25. Neues Level';
+        document.getElementById('meta-name-en').value = '25. New Level';
+        render();
+        updateChecks();
+        generateExport();
+      });
+
+      document.getElementById('btn-clear-inner').addEventListener('click', () => {
+        grid = emptyGrid();
+        render();
+        updateChecks();
+      });
+
+      document.getElementById('btn-seal-border').addEventListener('click', () => {
+        for (let x = 0; x < COLS; x++) { grid[0][x] = 'X'; grid[ROWS - 1][x] = 'X'; }
+        for (let y = 0; y < ROWS; y++) { grid[y][0] = 'X'; grid[y][COLS - 1] = 'X'; }
+        render();
+        updateChecks();
+      });
+
+      // Drawing with continuous wall-to-wall fairy lights preview
+      function drawLaserRuns() {
+        const hSeen = new Set();
+        const vSeen = new Set();
+        const colors = ['#ef4444', '#fde047', '#22c55e', '#38bdf8', '#fb923c'];
+
+        function drawSpan(orient, gx0, gy0, gx1, gy1) {
+          const isH = orient === 'h';
+          const xS = gx0 * TILE, yS = gy0 * TILE;
+          const xE = (gx1 + 1) * TILE, yE = (gy1 + 1) * TILE;
+          const span = isH ? gx1 - gx0 + 1 : gy1 - gy0 + 1;
+          ctx.fillStyle = '#2d1e14';
+          ctx.strokeStyle = '#c9a45c';
+          ctx.lineWidth = 1.5;
+          if (isH) {
+            ctx.fillRect(xS, yS + 24, 7, 16); ctx.strokeRect(xS, yS + 24, 7, 16);
+            ctx.fillRect(xE - 7, yS + 24, 7, 16); ctx.strokeRect(xE - 7, yS + 24, 7, 16);
+          } else {
+            ctx.fillRect(xS + 24, yS, 16, 7); ctx.strokeRect(xS + 24, yS, 16, 7);
+            ctx.fillRect(xS + 24, yE - 7, 16, 7); ctx.strokeRect(xS + 24, yE - 7, 16, 7);
+          }
+          const x0 = isH ? xS + 5 : xS + 32;
+          const y0 = isH ? yS + 32 : yS + 5;
+          const x1 = isH ? xE - 5 : xS + 32;
+          const y1 = isH ? yS + 32 : yE - 5;
+          const droop = Math.min(20, 6 + span * 3.5);
+          const cx = isH ? (x0 + x1) / 2 : xS + 32 + droop;
+          const cy = isH ? yS + 32 + droop : (y0 + y1) / 2;
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.stroke();
+          const n = Math.max(4, span * 4);
+          for (let i = 0; i < n; i++) {
+            const t = (i + 1) / (n + 1);
+            const inv = 1 - t;
+            const bx = inv * inv * x0 + 2 * inv * t * cx + t * t * x1;
+            const by = inv * inv * y0 + 2 * inv * t * cy + t * t * y1;
+            ctx.fillStyle = colors[i % 5];
+            ctx.beginPath(); ctx.arc(bx, by + (isH ? 3 : 0), 4.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+          if (grid[y][x] === 'a' && !hSeen.has(`${x},${y}`)) {
+            let x0 = x; while (x0 > 0 && grid[y][x0 - 1] === 'a') x0--;
+            let x1 = x; while (x1 < COLS - 1 && grid[y][x1 + 1] === 'a') x1++;
+            for (let k = x0; k <= x1; k++) hSeen.add(`${k},${y}`);
+            drawSpan('h', x0, y, x1, y);
+          }
+          if (grid[y][x] === 'b' && !vSeen.has(`${x},${y}`)) {
+            let y0 = y; while (y0 > 0 && grid[y0 - 1][x] === 'b') y0--;
+            let y1 = y; while (y1 < ROWS - 1 && grid[y1 + 1][x] === 'b') y1++;
+            for (let k = y0; k <= y1; k++) vSeen.add(`${x},${k}`);
+            drawSpan('v', x, y0, x, y1);
+          }
+        }
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let y = 0; y < ROWS; y++) {
+          for (let x = 0; x < COLS; x++) {
+            const ch = grid[y][x];
+            const px = x * TILE, py = y * TILE;
+            // Base floor
+            if (ch === '~' && sprites.ice.complete) ctx.drawImage(sprites.ice, px, py, TILE, TILE);
+            else if (ch === 'B' && sprites.cracked.complete) ctx.drawImage(sprites.cracked, px, py, TILE, TILE);
+            else if (sprites.floor.complete) ctx.drawImage(sprites.floor, px, py, TILE, TILE);
+
+            // Overlay tile
+            if (ch === 'X' && sprites.wall.complete) ctx.drawImage(sprites.wall, px, py, TILE, TILE);
+            else if (ch === 'P' && sprites.pine.complete) ctx.drawImage(sprites.pine, px - 6, py - 6, TILE + 12, TILE + 12);
+            else if (ch === 'O' && sprites.santa.complete) ctx.drawImage(sprites.santa, px, py, TILE, TILE);
+            else if (ch === 'S' && sprites.key.complete) ctx.drawImage(sprites.key, px + 8, py + 8, TILE - 16, TILE - 16);
+            else if (ch === 'Z' && sprites.chimney.complete) ctx.drawImage(sprites.chimney, px + 4, py + 4, TILE - 8, TILE - 8);
+            else if (ch === '#' && sprites.gift.complete) ctx.drawImage(sprites.gift, px + 4, py + 4, TILE - 8, TILE - 8);
+            else if (ch === 'I' && sprites.swRed.complete) ctx.drawImage(sprites.swRed, px + 6, py + 6, TILE - 12, TILE - 12);
+            else if (ch === 'R' && sprites.swBlue.complete) ctx.drawImage(sprites.swBlue, px + 6, py + 6, TILE - 12, TILE - 12);
+            else if (ch === '*' && sprites.cookie.complete) ctx.drawImage(sprites.cookie, px + 10, py + 10, TILE - 20, TILE - 20);
+            else if (ch === '+' && sprites.gluh.complete) ctx.drawImage(sprites.gluh, px + 10, py + 10, TILE - 20, TILE - 20);
+            else if ((ch === 'H' || ch === 'V') && sprites.dog.complete) {
+              ctx.drawImage(sprites.dog, px + 4, py + 4, TILE - 8, TILE - 8);
+              ctx.fillStyle = '#fde047';
+              ctx.font = 'bold 14px system-ui';
+              ctx.fillText(ch === 'H' ? '↔' : '↕', px + 6, py + 16);
+            } else if ((ch === 'l' || ch === 'L' || ch === 't' || ch === 'T') && sprites.candy.complete) {
+              const sp = (ch === 't' || ch === 'T') && blueCandy ? blueCandy : sprites.candy;
+              ctx.save();
+              ctx.translate(px + TILE / 2, py + TILE / 2);
+              if (ch === 'L' || ch === 'T') ctx.rotate(Math.PI / 2);
+              ctx.drawImage(sp, -18, -32, 36, 64);
+              ctx.restore();
+            }
+
+            // Subtle editor grid lines
+            ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(px, py, TILE, TILE);
+          }
+        }
+        drawLaserRuns();
+      }
+
+      // Pointer painting
+      function cellFromEvent(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = Math.floor(((e.clientX - rect.left) / rect.width) * COLS);
+        const y = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS);
+        if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return null;
+        return { x, y };
+      }
+
+      function applyPaint(x, y, ch) {
+        if (ch === 'O' || ch === 'S' || ch === 'Z') {
+          for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c] === ch) grid[r][c] = '-';
+        }
+        grid[y][x] = ch;
+        render();
+        updateChecks();
+      }
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+      canvas.addEventListener('pointerdown', (e) => {
+        const c = cellFromEvent(e);
+        if (!c) return;
+        painting = true;
+        paintChar = e.button === 2 ? '-' : selectedTool;
+        applyPaint(c.x, c.y, paintChar);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!painting) return;
+        const c = cellFromEvent(e);
+        if (!c) return;
+        if (grid[c.y][c.x] !== paintChar) applyPaint(c.x, c.y, paintChar);
+      });
+      window.addEventListener('pointerup', () => { painting = false; });
+
+      // Live validation checklist
+      function getValidation() {
+        let countO = 0, countS = 0, countZ = 0, openBorder = 0, gifts = 0, swR = 0, swB = 0, dR = 0, dB = 0, floatLasers = 0;
+        const isW = (x, y) => x < 0 || y < 0 || y >= ROWS || x >= COLS || grid[y][x] === 'X' || grid[y][x] === 'P';
+        for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+          const ch = grid[y][x];
+          if ((y === 0 || y === ROWS - 1 || x === 0 || x === COLS - 1) && ch !== 'X' && ch !== 'P') openBorder++;
+          if (ch === 'O') countO++;
+          if (ch === 'S') countS++;
+          if (ch === 'Z') countZ++;
+          if (ch === '#') gifts++;
+          if (ch === 'I') swR++;
+          if (ch === 'R') swB++;
+          if (ch === 'L' || ch === 'l') dR++;
+          if (ch === 'T' || ch === 't') dB++;
+          if (ch === 'a') {
+            let x0 = x; while (x0 > 0 && grid[y][x0 - 1] === 'a') x0--;
+            let x1 = x; while (x1 < COLS - 1 && grid[y][x1 + 1] === 'a') x1++;
+            if (!isW(x0 - 1, y) || !isW(x1 + 1, y)) floatLasers++;
+          }
+          if (ch === 'b') {
+            let y0 = y; while (y0 > 0 && grid[y0 - 1][x] === 'b') y0--;
+            let y1 = y; while (y1 < ROWS - 1 && grid[y1 + 1][x] === 'b') y1++;
+            if (!isW(x, y0 - 1) || !isW(x, y1 + 1)) floatLasers++;
+          }
+        }
+        return { countO, countS, countZ, openBorder, gifts, swR, swB, dR, dB, floatLasers };
+      }
+
+      function updateChecks() {
+        const v = getValidation();
+        const items = [
+          [v.openBorder === 0, v.openBorder === 0 ? 'Außenwand geschlossen' : `${v.openBorder} offene Randfelder`],
+          [v.countO === 1, `Start (O): ${v.countO}/1`],
+          [v.countS === 1, `Schlüssel (S): ${v.countS}/1`],
+          [v.countZ === 1, `Kamin (Z): ${v.countZ}/1`],
+          [v.floatLasers === 0, v.floatLasers === 0 ? 'Lichterketten an Wänden' : `${v.floatLasers} schwebende Lichterkette(n)`, true],
+          [true, `Geschenke: ${v.gifts} | Rot: ${v.swR}/${v.dR} | Blau: ${v.swB}/${v.dB}`],
+        ];
+        checksEl.innerHTML = items.map(([ok, text, isWarn]) =>
+          `<li class="${ok ? 'ok' : (isWarn ? 'warn' : 'bad')}">${ok ? '✓' : (isWarn ? '!' : '✗')} ${text}</li>`
+        ).join('');
+      }
+
+      // Built-in BFS solver + independent Red/Blue Anti-Bypass check
+      function solveBFS(lockColor, maxStates = 450000) {
+        const isWall = new Uint8Array(COLS * ROWS);
+        const isIce = new Uint8Array(COLS * ROWS);
+        const isSw = new Uint8Array(COLS * ROWS);
+        const crackedIdx = new Int8Array(COLS * ROWS).fill(-1);
+        const doorMap = new Int8Array(COLS * ROWS).fill(-1);
+        const redSw = [], blueSw = [], initGifts = [];
+        let startIdx = -1, keyIdx = -1, goalIdx = -1, cCount = 0;
+        let hasRD = false, hasBD = false;
+
+        for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+          const idx = y * COLS + x;
+          const ch = grid[y][x];
+          if (ch === 'X' || ch === 'P') isWall[idx] = 1;
+          else if (ch === 'O') startIdx = idx;
+          else if (ch === 'S') keyIdx = idx;
+          else if (ch === 'Z') goalIdx = idx;
+          else if (ch === '#') initGifts.push(idx);
+          else if (ch === 'I') { redSw.push(idx); isSw[idx] = 1; }
+          else if (ch === 'R') { blueSw.push(idx); isSw[idx] = 1; }
+          else if (ch === 'L' || ch === 'l') { doorMap[idx] = 0; hasRD = true; }
+          else if (ch === 'T' || ch === 't') { doorMap[idx] = 1; hasBD = true; }
+          else if (ch === '~') isIce[idx] = 1;
+          else if (ch === 'B') crackedIdx[idx] = cCount++;
+        }
+        if (startIdx < 0 || keyIdx < 0 || goalIdx < 0) return { error: 'O, S oder Z fehlt!' };
+        initGifts.sort((a, b) => a - b);
+
+        const deadCorner = new Uint8Array(COLS * ROWS);
+        for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x < COLS - 1; x++) {
+          const idx = y * COLS + x;
+          if (isWall[idx] || isSw[idx] || isIce[idx]) continue;
+          if ((isWall[idx - COLS] || isWall[idx + COLS]) && (isWall[idx - 1] || isWall[idx + 1])) deadCorner[idx] = 1;
+        }
+
+        const getDS = (p, g) => {
+          let r = redSw.length > 0, b = blueSw.length > 0;
+          for (const s of redSw) if (p !== s && !g.includes(s)) { r = false; break; }
+          for (const s of blueSw) if (p !== s && !g.includes(s)) { b = false; break; }
+          return (r ? 1 : 0) | (b ? 2 : 0);
+        };
+        const blocked = (idx, hm, ds) => {
+          if (isWall[idx]) return true;
+          const ci = crackedIdx[idx];
+          if (ci !== -1 && (hm & (1 << ci))) return true;
+          const dm = doorMap[idx];
+          if (dm === 0 && hasRD && redSw.length > 0 && (!(ds & 1) || lockColor === 'red')) return true;
+          if (dm === 1 && hasBD && blueSw.length > 0 && (!(ds & 2) || lockColor === 'blue')) return true;
+          return false;
+        };
+        const enc = (p, g, hm, k) => `${p}:${k}:${hm}:${g.join(',')}`;
+        const vis = new Set([enc(startIdx, initGifts, 0, 0)]);
+        const qP = [startIdx], qG = [initGifts], qH = [0], qK = [0], qS = [0], qPu = [0];
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        let head = 0;
+
+        while (head < qP.length) {
+          const p = qP[head], g = qG[head], hm = qH[head], k = qK[head], st = qS[head], pu = qPu[head];
+          head++;
+          if (k && p === goalIdx) return { solved: true, moves: st, pushes: pu, explored: vis.size };
+          const px = p % COLS, py = (p - px) / COLS;
+          const ds = getDS(p, g);
+          for (const [dx, dy] of dirs) {
+            const nx = px + dx, ny = py + dy;
+            if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) continue;
+            let nIdx = ny * COLS + nx;
+            if (blocked(nIdx, hm, ds)) continue;
+            let nG = g, nPu = pu;
+            const gi = g.indexOf(nIdx);
+            if (gi !== -1) {
+              const gnx = nx + dx, gny = ny + dy;
+              if (gnx < 0 || gnx >= COLS || gny < 0 || gny >= ROWS) continue;
+              const gnIdx = gny * COLS + gnx;
+              if (blocked(gnIdx, hm, ds) || g.includes(gnIdx)) continue;
+              nG = g.slice();
+              nG[gi] = gnIdx;
+              let gd = 0;
+              while (isIce[nG[gi]] && gd++ < 20) {
+                const cx = nG[gi] % COLS, cy = (nG[gi] - cx) / COLS;
+                const sx = cx + dx, sy = cy + dy;
+                if (sx < 0 || sx >= COLS || sy < 0 || sy >= ROWS) break;
+                const si = sy * COLS + sx;
+                if (blocked(si, hm, ds) || nG.includes(si)) break;
+                nG[gi] = si;
+              }
+              if (deadCorner[nG[gi]] && nG[gi] !== keyIdx && nG[gi] !== goalIdx) continue;
+              nG.sort((a, b) => a - b);
+              nPu++;
+            }
+            let nH = hm;
+            const pc = crackedIdx[p];
+            if (pc !== -1) nH |= (1 << pc);
+            let nK = k || (nIdx === keyIdx ? 1 : 0);
+            let gd = 0;
+            while (isIce[nIdx] && gd++ < 20) {
+              const op = getDS(nIdx, nG);
+              const cx = nIdx % COLS, cy = (nIdx - cx) / COLS;
+              const sx = cx + dx, sy = cy + dy;
+              if (sx < 0 || sx >= COLS || sy < 0 || sy >= ROWS) break;
+              const si = sy * COLS + sx;
+              if (blocked(si, nH, op) || nG.includes(si)) break;
+              nIdx = si;
+              if (nIdx === keyIdx) nK = 1;
+            }
+            const key = enc(nIdx, nG, nH, nK);
+            if (vis.has(key)) continue;
+            if (vis.size >= maxStates) return { solved: false, limit: true, explored: vis.size };
+            vis.add(key);
+            qP.push(nIdx); qG.push(nG); qH.push(nH); qK.push(nK); qS.push(st + 1); qPu.push(nPu);
+          }
+        }
+        return { solved: false, limit: false, explored: vis.size };
+      }
+
+      document.getElementById('btn-solve').addEventListener('click', () => {
+        statusBox.className = 'status-box';
+        statusBox.textContent = 'Rechne (BFS-Solver läuft)...';
+        setTimeout(() => {
+          const v = getValidation();
+          const res = solveBFS(null);
+          if (res.error) {
+            statusBox.className = 'status-box err';
+            statusBox.textContent = 'Fehler: ' + res.error;
+            return;
+          }
+          if (!res.solved) {
+            statusBox.className = 'status-box err';
+            statusBox.textContent = res.limit
+              ? `Sehr komplex! Zustandsgrenze (${res.explored.toLocaleString()}) erreicht. Teste ggf. mit node tools/analyze_levels.js.`
+              : `UNLÖSBAR (alle ${res.explored.toLocaleString()} Zustände geprüft).`;
+            btnApplyPar.disabled = true;
+            return;
+          }
+          const bpR = v.dR > 0 ? solveBFS('red', 120000).solved : false;
+          const bpB = v.dB > 0 ? solveBFS('blue', 120000).solved : false;
+          suggestedPar = Math.max(res.moves + 4, Math.round(res.moves * 1.25));
+          btnApplyPar.disabled = false;
+          const warnings = [];
+          if (bpR) warnings.push('WARNUNG: Rote Tür kann umlaufen werden!');
+          if (bpB) warnings.push('WARNUNG: Blaue Tür kann umlaufen werden!');
+          if (v.floatLasers > 0) warnings.push(`WARNUNG: ${v.floatLasers} Lichterkette(n) nicht an zwei Wänden!`);
+          statusBox.className = warnings.length ? 'status-box warn' : 'status-box ok';
+          statusBox.textContent =
+            `✓ LÖSBAR!  Züge: ${res.moves}  |  Schübe: ${res.pushes}  |  Zustände: ${res.explored.toLocaleString()}\n` +
+            `Empfohlenes Par: ${suggestedPar}  |  Türen: ${warnings.some(w => w.includes('Tür')) ? 'BYPASS!' : 'SEALED ✓'}` +
+            (warnings.length ? '\n' + warnings.join('\n') : '');
+        }, 20);
+      });
+
+      btnApplyPar.addEventListener('click', () => {
+        if (suggestedPar) {
+          document.getElementById('meta-par').value = suggestedPar;
+          generateExport();
+        }
+      });
+
+      function generateExport() {
+        const num = parseInt(document.getElementById('meta-num').value, 10) || 1;
+        const ch = parseInt(document.getElementById('meta-chapter').value, 10) || 1;
+        const par = parseInt(document.getElementById('meta-par').value, 10) || 40;
+        const diff = document.getElementById('meta-diff').value.trim() || 'Medium';
+        const nameDe = document.getElementById('meta-name-de').value.trim();
+        const nameEn = document.getElementById('meta-name-en').value.trim();
+        const hintDe = document.getElementById('meta-hint-de').value.trim();
+        const hintEn = document.getElementById('meta-hint-en').value.trim();
+        const mapStr = grid.map((r) => '    ' + r.join('')).join('\n');
+        const out =
+          `// Legend: X=Wall  P=Pine  O=Start  S=Key  Z=Chimney  #=Gift\n` +
+          `//         I=RedSwitch  L/l=RedGate (h/v)  R=BlueSwitch  T/t=BlueGate (h/v)\n` +
+          `//         ~=Ice  B=Cracked  *=Cookie  +=Gluhwein  a/b=Laser (h/v)  H/V=Dog (h/v)\n` +
+          `window.LSX_REGISTER_LEVEL({\n` +
+          `  id: ${num - 1},\n` +
+          `  chapter: ${ch},\n` +
+          `  par: ${par},\n` +
+          `  difficulty: ${JSON.stringify(diff)},\n` +
+          `  name: { de: ${JSON.stringify(nameDe)}, en: ${JSON.stringify(nameEn)} },\n` +
+          `  hint: {\n` +
+          `    de: ${JSON.stringify(hintDe)},\n` +
+          `    en: ${JSON.stringify(hintEn)},\n` +
+          `  },\n` +
+          `  map: \`\n${mapStr}\n  \`,\n` +
+          `});\n`;
+        exportBox.value = out;
+        return out;
+      }
+
+      document.getElementById('btn-export').addEventListener('click', generateExport);
+      document.getElementById('btn-copy').addEventListener('click', () => {
+        const text = generateExport();
+        navigator.clipboard.writeText(text).then(() => {
+          statusBox.className = 'status-box ok';
+          statusBox.textContent = '✓ JS-Code in die Zwischenablage kopiert!';
+        }).catch(() => {
+          exportBox.select();
+          document.execCommand('copy');
+        });
+      });
+      document.getElementById('btn-download').addEventListener('click', () => {
+        const text = generateExport();
+        const num = String(parseInt(document.getElementById('meta-num').value, 10) || 1).padStart(2, '0');
+        const blob = new Blob([text], { type: 'text/javascript' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${num}.js`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+      document.getElementById('btn-import').addEventListener('click', () => {
+        const raw = exportBox.value;
+        const m = raw.match(/map:\s*`([\s\S]*?)`/);
+        const block = m ? m[1] : raw;
+        const lines = block.trim().split('\n').map((l) => l.trim()).filter((l) => l.length === COLS);
+        if (lines.length !== ROWS) {
+          statusBox.className = 'status-box err';
+          statusBox.textContent = `Import fehlgeschlagen: brauche ${ROWS} Zeilen mit je ${COLS} Zeichen (gefunden: ${lines.length}).`;
+          return;
+        }
+        grid = lines.map((l) => l.split(''));
+        render();
+        updateChecks();
+        statusBox.className = 'status-box ok';
+        statusBox.textContent = '✓ Karte importiert!';
+      });
+
+      // Init with Level 1
+      if (window.LSX_LEVELS && window.LSX_LEVELS[0]) loadLevelObj(window.LSX_LEVELS[0]);
+      else { render(); updateChecks(); }
+    })();
+  </script>
+</body>
+</html>

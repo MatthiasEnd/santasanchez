@@ -8,14 +8,14 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Medium-",
   name: { de: "6. Funken & Wache", en: "6. Sparks & Guard" },
   hint: {
-    de: "Öffne erst Rot für den Schlüssel, dann Blau für den Schornstein — Wachhund & Laser beachten!",
-    en: "Unlock red for the key, then blue for the chimney — mind the dog & laser!",
+    de: "Öffne erst Rot für den Schlüssel, dann Blau für den Schornstein: Wachhund & Laser beachten!",
+    en: "Unlock red for the key, then blue for the chimney: mind the dog & laser!",
   },
   map: `
     XXXXXXXXXXXXXX
     X-O--X-*---bSX
-    X-#--l-------X
-    X--I-X---H---X
+    X-#--l-----b-X
+    X--I-X---H-b-X
     X-P--XXXXXXXXX
     X----X---X---X
     X-*--R-X-t---X

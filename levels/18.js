@@ -8,8 +8,8 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Very Hard",
   name: { de: "18. Mitternachts-Wache", en: "18. Midnight Patrol" },
   hint: {
-    de: "Drei Geschenke, zwei Farben, zwei Wachhunde — erst Schlüssel, dann Schornstein!",
-    en: "Three gifts, two colors, two hounds — key behind red, chimney behind blue!",
+    de: "Drei Geschenke, zwei Farben, zwei Wachhunde: erst Schlüssel, dann Schornstein!",
+    en: "Three gifts, two colors, two hounds: key behind red, chimney behind blue!",
   },
   map: `
     XXXXXXXXXXXXXX

@@ -8,8 +8,8 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Easy+",
   name: { de: "5. Dünner Schnee", en: "5. Thin Snow" },
   hint: {
-    de: "Brüchiger Schnee bricht hinter dir weg — hole das Geschenk zuerst!",
-    en: "Cracked snow breaks behind you — maneuver the gift before crossing!",
+    de: "Brüchiger Schnee bricht hinter dir weg: hole das Geschenk zuerst!",
+    en: "Cracked snow breaks behind you: maneuver the gift before crossing!",
   },
   map: `
     XXXXXXXXXXXXXX

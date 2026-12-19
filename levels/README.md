@@ -1,4 +1,4 @@
-# Santa Sanchez — Level Format
+# Santa Sanchez: Level Format
 
 Each level lives in its own file: `levels/01.js` … `levels/24.js` (`14×9` grid, works on `file://`, local servers, and GitHub Pages without a build step).
 
@@ -33,5 +33,5 @@ node tools/analyze_levels.js 24    # Check only Level 24
 
 It verifies:
 1. Valid `14×9` outer-walled map with exact `1 O`, `1 S`, `1 Z`.
-2. **Anti-bypass (`SEALED`)**: proves the level is **unsolvable** if either the **red** gate(s) OR the **blue** gate(s) remain locked — no color can ever be skipped!
+2. **Anti-bypass (`SEALED`)**: proves the level is **unsolvable** if either the **red** gate(s) OR the **blue** gate(s) remain locked: no color can ever be skipped!
 3. Optimal `MOVES`, required gift `PUSHES`, and `STATES` explored (branching difficulty).

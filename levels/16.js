@@ -8,8 +8,8 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Hard+",
   name: { de: "16. Doppel-Schleuse", en: "16. Twin Airlock" },
   hint: {
-    de: "Erst Rot für den Schlüssel, dann Blau für den Schornstein — teile den Raum!",
-    en: "Red opens the key, blue opens the chimney — share the central hall!",
+    de: "Erst Rot für den Schlüssel, dann Blau für den Schornstein: teile den Raum!",
+    en: "Red opens the key, blue opens the chimney: share the central hall!",
   },
   map: `
     XXXXXXXXXXXXXX

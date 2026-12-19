@@ -8,8 +8,8 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Medium+",
   name: { de: "10. Rissige Kammer", en: "10. Fractured Hall" },
   hint: {
-    de: "Jedes brüchige Feld trägt dich nur einmal — plane beide Geschenke voraus!",
-    en: "Every cracked tile holds only once — plan both gifts ahead!",
+    de: "Jedes brüchige Feld trägt dich nur einmal: plane beide Geschenke voraus!",
+    en: "Every cracked tile holds only once: plan both gifts ahead!",
   },
   map: `
     XXXXXXXXXXXXXX

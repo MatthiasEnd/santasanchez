@@ -8,8 +8,8 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Easy+",
   name: { de: "4. Doppeltes Rot", en: "4. Double Red" },
   hint: {
-    de: "Beide roten Schalter gleichzeitig belegen — Vorsicht vor toten Ecken!",
-    en: "Hold both red switches at once — watch out for dead corners!",
+    de: "Beide roten Schalter gleichzeitig belegen: Vorsicht vor toten Ecken!",
+    en: "Hold both red switches at once: watch out for dead corners!",
   },
   map: `
     XXXXXXXXXXXXXX
