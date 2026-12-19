@@ -10,7 +10,8 @@ window.LSX = window.LSX || {};
   const W = COLS * TILE; // 896
   const H = ROWS * TILE; // 576
 
-  const STEP_MS = 280; // ~25% slower for easier touch-hold steering
+  const STEP_MS = 350;      // Slow & precise for holding finger / manual steering
+  const AUTO_STEP_MS = 190; // Fast & snappy for tap-to-walk auto pathing
   const ICE_STEP_MS = 105;
   const DOG_SPEED_PX = 96;      // Smooth continuous px/sec patrol until turning point!
   const DOG_TURN_PAUSE_MS = 140;
@@ -481,7 +482,7 @@ window.LSX = window.LSX || {};
     }
 
     // --- Movement initiation ---
-    tryStartMove(dir, isIceSlide) {
+    tryStartMove(dir, isIceSlide, isAutoWalk) {
       const s = this.state;
       const d = DIRS[dir];
       const nx = s.player.gx + d.dx;
@@ -544,7 +545,7 @@ window.LSX = window.LSX || {};
         prevGy: s.player.gy,
         dir,
         elapsed: 0,
-        dur: isIceSlide ? ICE_STEP_MS : STEP_MS,
+        dur: isIceSlide ? ICE_STEP_MS : (isAutoWalk ? AUTO_STEP_MS : STEP_MS),
         giftIdx: -1,
         sliding: Boolean(isIceSlide),
       };
@@ -863,7 +864,7 @@ window.LSX = window.LSX || {};
         }
         if (this.walkPath.length > 0) {
           const stepDir = this.walkPath.shift();
-          if (this.tryStartMove(stepDir, false)) return true;
+          if (this.tryStartMove(stepDir, false, true)) return true;
           this.walkPath = [];
           return false;
         }
