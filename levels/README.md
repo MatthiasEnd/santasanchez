@@ -19,7 +19,7 @@ Each level lives in its own file: `levels/01.js` … `levels/24.js` (`14×9` gri
 | `~` | Black ice (Santa & gifts slide until blocked) |
 | `B` | Trapdoor (opens into a pit once left) |
 | `*` | Gingerbread cookie (`+1` cookie, `-1` mulled wine) |
-| `+` | Mulled wine (`+1` dizzy; at 4 controls rotate 90°) |
+| `+` | Mulled wine (`+1` dizzy; shrinks lantern, sways camera, turns night nearly pitch black) |
 | `a` / `b` | Fairy-light laser (horizontal / vertical) |
 | `H` / `V` | Patrolling watchdog (horizontal / vertical) |
 

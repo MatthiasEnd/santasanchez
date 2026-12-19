@@ -217,11 +217,6 @@ window.LSX = window.LSX || {};
     }
 
     mapDirection(dir) {
-      if (!this.state || !this.state.drunk) return dir;
-      if (dir === 'up') return 'left';
-      if (dir === 'down') return 'right';
-      if (dir === 'right') return 'down';
-      if (dir === 'left') return 'up';
       return dir;
     }
 
@@ -1237,8 +1232,20 @@ window.LSX = window.LSX || {};
       ctx.imageSmoothingQuality = 'high';
       ctx.clearRect(0, 0, cw, ch);
 
-      // Apply exact full-bleed "cover" camera transform (square tiles, ZERO black bars, ZERO stretching!)
+      // Progressive mulled-wine tipsy intensity (0 = sober, 1 = full 4-mug dizzy!)
+      const tipsy = s.drunk ? 1 : Math.min(0.85, (s.gluhwein || 0) / 4);
+      const tSec = performance.now() / 1000;
+
+      // Apply exact full-bleed "cover" camera transform (+ gentle dizzy sway when tipsy!)
       ctx.save();
+      if (tipsy > 0.01) {
+        const swayX = Math.sin(tSec * 1.9) * 8 * tipsy;
+        const swayY = Math.cos(tSec * 1.3) * 5 * tipsy;
+        const tilt = Math.sin(tSec * 1.1) * 0.028 * tipsy;
+        ctx.translate(cw / 2 + swayX, ch / 2 + swayY);
+        ctx.rotate(tilt);
+        ctx.translate(-cw / 2, -ch / 2);
+      }
       ctx.scale(sc, sc);
       ctx.translate(-this.camX, -this.camY);
 
@@ -1436,16 +1443,32 @@ window.LSX = window.LSX || {};
         const pcx = p.x + TILE / 2;
         const pcy = p.y + TILE / 2;
 
-        // Warm golden storybook lantern halo around Santa (pops beautifully on dark slate roof!)
-        const halo = ctx.createRadialGradient(pcx, pcy, 6, pcx, pcy, 128);
-        halo.addColorStop(0, 'rgba(255, 224, 130, 0.50)');
+        // Warm golden storybook lantern halo around Santa (shrinks & flickers warmer with mulled wine!)
+        const flicker = tipsy > 0.01
+          ? (1 + (Math.sin(tSec * 9.5) * 0.06 + Math.sin(tSec * 15.7) * 0.04) * tipsy)
+          : 1;
+        const haloR = (128 - tipsy * 42) * flicker;
+        const halo = ctx.createRadialGradient(pcx, pcy, 6, pcx, pcy, haloR);
+        halo.addColorStop(0, tipsy > 0.2 ? 'rgba(255, 204, 110, 0.58)' : 'rgba(255, 224, 130, 0.50)');
         halo.addColorStop(0.5, 'rgba(251, 191, 36, 0.18)');
         halo.addColorStop(1, 'rgba(251, 191, 36, 0)');
         ctx.fillStyle = halo;
-        ctx.fillRect(pcx - 130, pcy - 130, 260, 260);
+        ctx.fillRect(pcx - haloR - 2, pcy - haloR - 2, (haloR + 2) * 2, (haloR + 2) * 2);
 
         const seq = ['santa0', 'santa1', 'santa2', 'santa3'];
         const sp = imgs[seq[s.walkFrame % 4]] || imgs.santa0;
+        // Subtle double-vision ghost when fully dizzy
+        if (s.drunk) {
+          const gxOff = Math.sin(tSec * 3.1) * 7;
+          const gyOff = Math.cos(tSec * 2.4) * 4;
+          ctx.save();
+          ctx.globalAlpha = 0.28;
+          ctx.translate(pcx + gxOff, pcy + gyOff);
+          ctx.rotate(p.angle);
+          ctx.scale(p.scale, p.scale);
+          ctx.drawImage(sp, -28, -28, 56, 56);
+          ctx.restore();
+        }
         ctx.save();
         ctx.translate(pcx, pcy);
         ctx.rotate(p.angle);
@@ -1480,27 +1503,33 @@ window.LSX = window.LSX || {};
         this.snow.draw(ctx);
       }
 
-      // 14. Dynamic Darkness Mask with punched-out light pools for Santa, watchdog lanterns & open chimney!
+      // 14. Dynamic Darkness Mask — nearly pitch black outside light pools when tipsy/drunk!
       const lctx = this.lightCtx;
       lctx.save();
       lctx.globalCompositeOperation = 'source-over';
       lctx.clearRect(0, 0, W, H);
-      lctx.fillStyle = 'rgba(4, 7, 16, 0.76)';
+      const darkAlpha = 0.76 + tipsy * 0.20; // 0.76 normal -> 0.96 almost completely dark at 4 mugs!
+      lctx.fillStyle = `rgba(3, 5, 12, ${darkAlpha.toFixed(3)})`;
       lctx.fillRect(0, 0, W, H);
 
       lctx.globalCompositeOperation = 'destination-out';
 
-      // Santa's warm lantern circle
+      // Santa's warm lantern circle (shrinks & flickers when drinking mulled wine)
       if (p.scale > 0.02) {
         const pcx = p.x + TILE / 2;
         const pcy = p.y + TILE / 2;
-        const sg = lctx.createRadialGradient(pcx, pcy, 48, pcx, pcy, 224);
+        const lFlick = tipsy > 0.01
+          ? (1 + (Math.sin(tSec * 8.3) * 0.07 + Math.cos(tSec * 14.1) * 0.04) * tipsy)
+          : 1;
+        const innerR = (48 - tipsy * 20) * lFlick;
+        const outerR = (224 - tipsy * 96) * lFlick; // 224 normal -> ~128 tight tunnel at 4 mugs!
+        const sg = lctx.createRadialGradient(pcx, pcy, innerR, pcx, pcy, outerR);
         sg.addColorStop(0, 'rgba(0,0,0,1)');
         sg.addColorStop(0.5, 'rgba(0,0,0,0.68)');
         sg.addColorStop(1, 'rgba(0,0,0,0)');
         lctx.fillStyle = sg;
         lctx.beginPath();
-        lctx.arc(pcx, pcy, 224, 0, Math.PI * 2);
+        lctx.arc(pcx, pcy, outerR, 0, Math.PI * 2);
         lctx.fill();
       }
 
@@ -1552,7 +1581,9 @@ window.LSX = window.LSX || {};
       // Cozy twilight storybook edge vignette in SCREEN space (fills full phone display!)
       const vig = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.42, cw / 2, ch / 2, Math.max(cw, ch) * 0.65);
       vig.addColorStop(0, 'rgba(15, 23, 42, 0)');
-      vig.addColorStop(1, s.drunk ? 'rgba(153, 27, 27, 0.44)' : 'rgba(8, 13, 26, 0.42)');
+      vig.addColorStop(1, tipsy > 0.01
+        ? `rgba(${Math.round(8 + tipsy * 112)}, ${Math.round(13 + tipsy * 12)}, ${Math.round(26 - tipsy * 4)}, ${(0.42 + tipsy * 0.24).toFixed(2)})`
+        : 'rgba(8, 13, 26, 0.42)');
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, cw, ch);
 

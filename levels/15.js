@@ -8,8 +8,8 @@ window.LSX_REGISTER_LEVEL({
   difficulty: "Expert",
   name: { de: "15. Glühweinmarkt", en: "15. Mulled Wine Market" },
   hint: {
-    de: "Vier Becher Glühwein verdrehen dir die Steuerung: Lebkuchen machen nüchtern, aber nur, wenn du schon getrunken hast.",
-    en: "Four mugs of mulled wine twist your controls: gingerbread sobers you up, but only once you have had a drink.",
+    de: "Vier Becher Glühwein verdunkeln und verschwimmen dir die Sicht: Lebkuchen machen nüchtern, aber nur, wenn du schon getrunken hast.",
+    en: "Four mugs of mulled wine dim your lantern and sway your vision: gingerbread clears your head, but only once you have had a drink.",
   },
   map: `
     XXXXXXXXXXXXXX
