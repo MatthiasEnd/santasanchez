@@ -1139,30 +1139,41 @@ window.LSX = window.LSX || {};
       // Seamless 4-way tileable warm sandstone watercolor brick wall (no mirroring so mortar & snow align!)
       ctx.drawImage(imgs.tileBrickWall, px, py, TILE, TILE);
 
-      // Connected cream snow trim + sepia ink edge ONLY on exposed borders (true continuous walls!)
-      ctx.strokeStyle = '#331c10';
-      ctx.lineWidth = 2.5;
+      // Subtle warm/cool edge shading + fine sepia contour on exposed wall edges (no blocky white/brown bars!)
       if (!hasN) {
-        ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
-        ctx.fillRect(px, py, TILE, 8);
-        ctx.beginPath(); ctx.moveTo(px, py + 1); ctx.lineTo(px + TILE, py + 1); ctx.stroke();
+        const ng = ctx.createLinearGradient(0, py, 0, py + 7);
+        ng.addColorStop(0, 'rgba(241, 245, 249, 0.28)');
+        ng.addColorStop(1, 'rgba(241, 245, 249, 0)');
+        ctx.fillStyle = ng;
+        ctx.fillRect(px, py, TILE, 7);
       }
       if (!hasS) {
-        // Darker brick lip on south face for crisp 3D depth
-        ctx.fillStyle = 'rgba(38, 18, 10, 0.42)';
-        ctx.fillRect(px, py + TILE - 7, TILE, 7);
-        ctx.beginPath(); ctx.moveTo(px, py + TILE - 1); ctx.lineTo(px + TILE, py + TILE - 1); ctx.stroke();
+        const sg = ctx.createLinearGradient(0, py + TILE - 8, 0, py + TILE);
+        sg.addColorStop(0, 'rgba(38, 22, 12, 0)');
+        sg.addColorStop(1, 'rgba(38, 22, 12, 0.32)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(px, py + TILE - 8, TILE, 8);
       }
       if (!hasW) {
-        ctx.fillStyle = 'rgba(241, 245, 249, 0.48)';
-        ctx.fillRect(px, py, 5, TILE);
-        ctx.beginPath(); ctx.moveTo(px + 1, py); ctx.lineTo(px + 1, py + TILE); ctx.stroke();
+        const wg = ctx.createLinearGradient(px, 0, px + 6, 0);
+        wg.addColorStop(0, 'rgba(241, 245, 249, 0.16)');
+        wg.addColorStop(1, 'rgba(241, 245, 249, 0)');
+        ctx.fillStyle = wg;
+        ctx.fillRect(px, py, 6, TILE);
       }
       if (!hasE) {
-        ctx.fillStyle = 'rgba(38, 18, 10, 0.30)';
-        ctx.fillRect(px + TILE - 5, py, 5, TILE);
-        ctx.beginPath(); ctx.moveTo(px + TILE - 1, py); ctx.lineTo(px + TILE - 1, py + TILE); ctx.stroke();
+        const eg = ctx.createLinearGradient(px + TILE - 6, 0, px + TILE, 0);
+        eg.addColorStop(0, 'rgba(38, 22, 12, 0)');
+        eg.addColorStop(1, 'rgba(38, 22, 12, 0.24)');
+        ctx.fillStyle = eg;
+        ctx.fillRect(px + TILE - 6, py, 6, TILE);
       }
+      ctx.strokeStyle = 'rgba(48, 30, 18, 0.65)';
+      ctx.lineWidth = 1.5;
+      if (!hasN) { ctx.beginPath(); ctx.moveTo(px, py + 0.75); ctx.lineTo(px + TILE, py + 0.75); ctx.stroke(); }
+      if (!hasS) { ctx.beginPath(); ctx.moveTo(px, py + TILE - 0.75); ctx.lineTo(px + TILE, py + TILE - 0.75); ctx.stroke(); }
+      if (!hasW) { ctx.beginPath(); ctx.moveTo(px + 0.75, py); ctx.lineTo(px + 0.75, py + TILE); ctx.stroke(); }
+      if (!hasE) { ctx.beginPath(); ctx.moveTo(px + TILE - 0.75, py); ctx.lineTo(px + TILE - 0.75, py + TILE); ctx.stroke(); }
     }
 
     drawHouseChimney(ctx, s, imgs) {
