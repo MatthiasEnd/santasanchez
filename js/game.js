@@ -356,6 +356,7 @@ window.LSX = window.LSX || {};
       if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return true;
       if (s.walls.has(`${gx},${gy}`)) return true;
       if (s.floor[gy][gx] === 'hole') return true;
+      if (!s.goal.open && gx === s.goal.gx && gy === s.goal.gy) return true;
       for (const d of s.doors) {
         if (!d.open && d.gx === gx && d.gy === gy) return true;
       }
