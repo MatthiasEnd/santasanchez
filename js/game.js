@@ -359,6 +359,24 @@ window.LSX = window.LSX || {};
       return false;
     }
 
+    isDogAtTile(gx, gy) {
+      const s = this.state;
+      const tx0 = gx * TILE;
+      const ty0 = gy * TILE;
+      const tx1 = tx0 + TILE;
+      const ty1 = ty0 + TILE;
+      for (const dog of s.dogs) {
+        if (dog.gx === gx && dog.gy === gy) return true;
+        // Also check live continuous hitbox with small padding so gifts never clip into a moving/cornered dog
+        const dx0 = dog.x + 8;
+        const dy0 = dog.y + 8;
+        const dx1 = dog.x + TILE - 8;
+        const dy1 = dog.y + TILE - 8;
+        if (dx0 < tx1 && dx1 > tx0 && dy0 < ty1 && dy1 > ty0) return true;
+      }
+      return false;
+    }
+
     isTileBlockedForGift(gx, gy, ignoreIdx) {
       if (this.isTileBlockedForPlayer(gx, gy)) return true;
       const s = this.state;
@@ -496,7 +514,7 @@ window.LSX = window.LSX || {};
         if (isIceSlide) return false; // Stop sliding if Santa hits a gift
         const gnx = nx + d.dx;
         const gny = ny + d.dy;
-        if (this.isTileBlockedForGift(gnx, gny, giftIdx)) return false;
+        if (this.isTileBlockedForGift(gnx, gny, giftIdx) || this.isDogAtTile(gnx, gny)) return false;
 
         this.pushUndo();
         s.moves++;
@@ -567,7 +585,7 @@ window.LSX = window.LSX || {};
       while (s.floor[g.gy][g.gx] === 'ice') {
         const nx = g.gx + d.dx;
         const ny = g.gy + d.dy;
-        if (this.isTileBlockedForGift(nx, ny, giftIdx)) break;
+        if (this.isTileBlockedForGift(nx, ny, giftIdx) || this.isDogAtTile(nx, ny)) break;
         g.gx = nx;
         g.gy = ny;
         g.x = nx * TILE;
