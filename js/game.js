@@ -10,7 +10,7 @@ window.LSX = window.LSX || {};
   const W = COLS * TILE; // 896
   const H = ROWS * TILE; // 576
 
-  const STEP_MS = 210;
+  const STEP_MS = 280; // ~25% slower for easier touch-hold steering
   const ICE_STEP_MS = 105;
   const DOG_SPEED_PX = 96;      // Smooth continuous px/sec patrol until turning point!
   const DOG_TURN_PAUSE_MS = 140;
