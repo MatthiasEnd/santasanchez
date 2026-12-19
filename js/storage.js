@@ -8,7 +8,7 @@ window.LSX = window.LSX || {};
     const navLang = (navigator.language || '').toLowerCase();
     return {
       lang: navLang.startsWith('de') ? 'de' : 'en',
-      sound: true,
+      sound: false,
       snow: true,
       unlocked: { 0: true },
       stars: {},

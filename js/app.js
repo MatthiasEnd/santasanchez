@@ -286,6 +286,13 @@
     document.getElementById('rotate-title').textContent = t('menu.rotateTitle');
     document.getElementById('rotate-body').textContent = t('menu.rotateBody');
 
+    // Sound toggle medallion icons (Menu & In-Game)
+    const soundSrc = save.sound ? 'assets/ui/btn_sound_on.png' : 'assets/ui/btn_sound_off.png';
+    const imgMenuSound = document.getElementById('img-menu-sound');
+    const imgGameSound = document.getElementById('img-game-sound');
+    if (imgMenuSound) imgMenuSound.src = soundSrc;
+    if (imgGameSound) imgGameSound.src = soundSrc;
+
     // Settings Modal
     document.getElementById('settings-title').textContent = t('menu.settings');
     document.getElementById('btn-set-sound').textContent = save.sound ? `🔊  ${t('menu.soundOn')}` : `🔇  ${t('menu.soundOff')}`;
@@ -346,15 +353,26 @@
   document.getElementById('btn-instr-back').addEventListener('click', () => showScreen(returnFromSub));
   document.getElementById('btn-credits-back').addEventListener('click', () => showScreen(returnFromSub));
 
+  function toggleSound() {
+    const next = !LSX.storage.get().sound;
+    LSX.storage.set({ sound: next });
+    if (next) {
+      LSX.unlockAudio();
+      if (LSX.music) LSX.music.start(activeScreen === 'game' ? 'game' : 'menu');
+    } else {
+      if (LSX.music) LSX.music.stop();
+    }
+    applyTranslations();
+  }
+
+  // Sound medallion buttons (Main Menu & In-Game)
+  document.getElementById('btn-menu-sound').addEventListener('click', toggleSound);
+  document.getElementById('btn-game-sound').addEventListener('click', toggleSound);
+
   // Settings modal bindings
   document.getElementById('btn-open-settings').addEventListener('click', openSettings);
   document.getElementById('btn-set-close').addEventListener('click', closeSettings);
-  document.getElementById('btn-set-sound').addEventListener('click', () => {
-    LSX.storage.set({ sound: !LSX.storage.get().sound });
-    if (LSX.storage.get().sound) LSX.unlockAudio();
-    if (LSX.music) LSX.music.sync();
-    applyTranslations();
-  });
+  document.getElementById('btn-set-sound').addEventListener('click', toggleSound);
   document.getElementById('btn-set-snow').addEventListener('click', () => {
     LSX.storage.set({ snow: !LSX.storage.get().snow });
     applyTranslations();
