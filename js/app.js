@@ -154,8 +154,8 @@
 
   const PER_CHAPTER = 6;
   const CHAPTER_LABELS = {
-    de: ['1–6 Erste Dächer', '7–12 Eis & Lichter', '13–18 Wachhunde', '19–24 Finale'],
-    en: ['1–6 First Roofs', '7–12 Ice & Lights', '13–18 Hounds', '19–24 Finale'],
+    de: ['1ter Advent', '2ter Advent', '3ter Advent', '4ter Advent'],
+    en: ['1st Advent', '2nd Advent', '3rd Advent', '4th Advent'],
   };
 
   function renderLevels() {
