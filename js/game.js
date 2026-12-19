@@ -1442,13 +1442,13 @@ window.LSX = window.LSX || {};
         ctx.fillStyle = halo;
         ctx.fillRect(pcx - 130, pcy - 130, 260, 260);
 
-        const seq = ['santa0', 'santa1', 'santa0', 'santa2'];
+        const seq = ['santa0', 'santa1', 'santa2', 'santa3'];
         const sp = imgs[seq[s.walkFrame % 4]] || imgs.santa0;
         ctx.save();
         ctx.translate(pcx, pcy);
         ctx.rotate(p.angle);
         ctx.scale(p.scale, p.scale);
-        ctx.drawImage(sp, -34, -34, 68, 68);
+        ctx.drawImage(sp, -28, -28, 56, 56);
         ctx.restore();
       }
 

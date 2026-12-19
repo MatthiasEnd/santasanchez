@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lucky-sanchez-xmas-v44';
+const CACHE_NAME = 'lucky-sanchez-xmas-v45';
 const PRECACHE = [
   './',
   './index.html',
@@ -59,6 +59,10 @@ const PRECACHE = [
   './assets/sprites/santa_front_1.png',
   './assets/sprites/santa_front_2.png',
   './assets/sprites/santa_front_3.png',
+  './assets/sprites/new_santa_walk/santa_0.png',
+  './assets/sprites/new_santa_walk/santa_1.png',
+  './assets/sprites/new_santa_walk/santa_2.png',
+  './assets/sprites/new_santa_walk/santa_3.png',
   './assets/sprites/tile_snow.png',
   './assets/sprites/tile_roof_dark.png',
   './assets/sprites/tile_brick_wall.png',

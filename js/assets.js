@@ -3,9 +3,10 @@ window.LSX = window.LSX || {};
 
 (function () {
   const SPRITES = {
-    santa0: 'assets/sprites/santa_0.png',
-    santa1: 'assets/sprites/santa_1.png',
-    santa2: 'assets/sprites/santa_2.png',
+    santa0: 'assets/sprites/new_santa_walk/santa_0.png',
+    santa1: 'assets/sprites/new_santa_walk/santa_1.png',
+    santa2: 'assets/sprites/new_santa_walk/santa_2.png',
+    santa3: 'assets/sprites/new_santa_walk/santa_3.png',
     gift: 'assets/sprites/gift.png',
     chimneyClosed: 'assets/sprites/chimney_closed.png',
     chimneyOpen: 'assets/sprites/chimney_open.png',
