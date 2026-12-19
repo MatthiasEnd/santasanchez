@@ -146,10 +146,12 @@
     const lang = LSX.storage.get().lang;
     const lv = window.LSX_LEVELS[id];
     const hintEl = document.getElementById('level-hint');
-    hintEl.textContent = lv.hint[lang] || lv.hint.en;
+    const hintText = lv.hint[lang] || lv.hint.en;
+    hintEl.textContent = hintText;
     hintEl.classList.remove('hidden');
     clearTimeout(hintTimeout);
-    hintTimeout = setTimeout(() => hintEl.classList.add('hidden'), 4500);
+    const hintDuration = Math.max(8500, Math.min(13000, hintText.length * 105));
+    hintTimeout = setTimeout(() => hintEl.classList.add('hidden'), hintDuration);
   }
 
   const MAP_NODE_POS = [
