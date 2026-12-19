@@ -1,0 +1,512 @@
+// Lucky Sanchez: Christmas Special (v2.5) — Mobile-First Indie UI Router
+(function () {
+  const LSX = window.LSX;
+  const t = (path) => LSX.t(LSX.storage.get().lang, path);
+
+  const screens = {
+    menu: document.getElementById('screen-menu'),
+    levels: document.getElementById('screen-levels'),
+    instructions: document.getElementById('screen-instructions'),
+    credits: document.getElementById('screen-credits'),
+    game: document.getElementById('screen-game'),
+  };
+
+  const pauseModal = document.getElementById('pause-modal');
+  const settingsModal = document.getElementById('settings-modal');
+  const winModal = document.getElementById('win-modal');
+
+  let activeScreen = 'menu';
+  let returnFromSub = 'menu';
+  let hintTimeout = null;
+  let lastWinInfo = null;
+
+  const canvas = document.getElementById('game-canvas');
+  const engine = new LSX.ChristmasEngine(canvas, {
+    onHudUpdate(s) { updateHud(s); },
+    onWin(info) { lastWinInfo = info; showWinModal(info); },
+  });
+
+  function isOverlayPaused() {
+    const portraitMq = window.matchMedia('(orientation: portrait) and (max-width: 680px)');
+    return (
+      portraitMq.matches ||
+      !pauseModal.classList.contains('hidden') ||
+      !settingsModal.classList.contains('hidden')
+    );
+  }
+
+  function syncPauseState() {
+    engine.setPaused(isOverlayPaused());
+  }
+
+  function showScreen(name) {
+    pauseModal.classList.add('hidden');
+    settingsModal.classList.add('hidden');
+    winModal.classList.add('hidden');
+    if (activeScreen === 'game' && name !== 'game') {
+      engine.stop();
+    }
+    Object.entries(screens).forEach(([k, el]) => el.classList.toggle('active', k === name));
+    activeScreen = name;
+    applyTranslations();
+    if (name === 'levels') renderLevels();
+    if (name === 'game') {
+      engine.start();
+      syncPauseState();
+    }
+    if (LSX.music) LSX.music.setTrack(name === 'game' ? 'game' : 'menu');
+  }
+
+  function openSettings() {
+    settingsModal.classList.remove('hidden');
+    applyTranslations();
+    syncPauseState();
+  }
+
+  function closeSettings() {
+    settingsModal.classList.add('hidden');
+    syncPauseState();
+  }
+
+  function openPause() {
+    if (activeScreen !== 'game' || !winModal.classList.contains('hidden')) return;
+    pauseModal.classList.remove('hidden');
+    applyTranslations();
+    syncPauseState();
+  }
+
+  function closePause() {
+    pauseModal.classList.add('hidden');
+    syncPauseState();
+  }
+
+  function starsHtml(count, size) {
+    let out = '';
+    for (let i = 0; i < 3; i++) {
+      const src = i < count ? 'assets/ui/star_full.png' : 'assets/ui/star_empty.png';
+      out += `<img class="star-icon" src="${src}" style="width:${size}px;height:${size}px" alt="" />`;
+    }
+    return out;
+  }
+
+  function updateHud(s) {
+    if (!s) return;
+    const lang = LSX.storage.get().lang;
+    const lv = window.LSX_LEVELS[s.levelId];
+    document.getElementById('game-level-pill').textContent = lv.name[lang] || lv.name.en;
+    document.getElementById('hud-moves').textContent = `${t('hud.moves')}: ${s.moves}`;
+    document.getElementById('hud-cookies-val').textContent = `${s.cookies}`;
+    document.getElementById('hud-gluhwein-label').textContent = t('hud.gluhwein');
+    document.getElementById('hud-gluhwein-fill').style.width = `${(s.gluhwein / 4) * 100}%`;
+    document.getElementById('hud-gluhwein-val').textContent = `${s.gluhwein}/4`;
+    document.getElementById('btn-hud-undo').disabled = s.undoStack.length === 0 || s.won;
+
+    const badge = document.getElementById('drunk-badge');
+    badge.textContent = t('hud.drunkAlert');
+    badge.classList.toggle('hidden', !s.drunk);
+  }
+
+  function showWinModal(info) {
+    const isLast = info.levelId >= window.LSX_LEVELS.length - 1;
+    document.getElementById('win-stars').innerHTML = starsHtml(info.stars, 42);
+    document.getElementById('win-title').textContent = isLast ? t('hud.allDoneTitle') : t('hud.winTitle');
+    document.getElementById('win-body').textContent = isLast
+      ? t('hud.allDoneBody')
+      : t('hud.winMoves').replace('{m}', info.moves).replace('{p}', info.par);
+    document.getElementById('btn-win-replay').textContent = t('hud.replay');
+    document.getElementById('btn-win-next').textContent = isLast ? t('hud.backToMenu') : t('hud.nextLevel');
+    winModal.classList.remove('hidden');
+  }
+
+  function startLevel(id) {
+    winModal.classList.add('hidden');
+    pauseModal.classList.add('hidden');
+    settingsModal.classList.add('hidden');
+    engine.loadLevel(id);
+    showScreen('game');
+    const lang = LSX.storage.get().lang;
+    const lv = window.LSX_LEVELS[id];
+    const hintEl = document.getElementById('level-hint');
+    hintEl.textContent = lv.hint[lang] || lv.hint.en;
+    hintEl.classList.remove('hidden');
+    clearTimeout(hintTimeout);
+    hintTimeout = setTimeout(() => hintEl.classList.add('hidden'), 4500);
+  }
+
+  const MAP_NODE_POS = [
+    { x: 12.3, y: 71.3 },
+    { x: 31.8, y: 33.3 },
+    { x: 51.9, y: 68.5 },
+    { x: 68.0, y: 24.5 },
+    { x: 84.0, y: 50.5 },
+    { x: 82.0, y: 79.5 },
+  ];
+
+  function renderLevels() {
+    const grid = document.getElementById('levels-grid');
+    const save = LSX.storage.get();
+    grid.innerHTML = '';
+
+    for (let idx = 0; idx < window.LSX_LEVELS.length; idx++) {
+      const lv = window.LSX_LEVELS[idx];
+      const unlocked = Boolean(save.unlocked[lv.id]);
+      const stars = save.stars[lv.id] || 0;
+      const best = save.bestMoves[lv.id];
+      const pos = MAP_NODE_POS[idx] || { x: 15 + idx * 14, y: 50 };
+
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'map-node' + (unlocked ? ' unlocked' : ' locked') + (stars > 0 ? ' done' : '');
+      card.style.left = `${pos.x}%`;
+      card.style.top = `${pos.y}%`;
+      card.disabled = !unlocked;
+
+      const houseWrap = document.createElement('div');
+      houseWrap.className = 'map-node-icon';
+      const houseImg = document.createElement('img');
+      houseImg.className = 'map-house-base';
+      houseImg.src = 'assets/sprites/house.png';
+      houseImg.alt = '';
+      houseWrap.appendChild(houseImg);
+
+      const chimneyImg = document.createElement('img');
+      chimneyImg.className = 'map-chimney-overlay';
+      chimneyImg.src = unlocked && stars > 0
+        ? 'assets/sprites/chimney_open.png'
+        : 'assets/sprites/chimney_closed.png';
+      chimneyImg.alt = '';
+      houseWrap.appendChild(chimneyImg);
+
+      if (!unlocked) {
+        const lockImg = document.createElement('img');
+        lockImg.className = 'map-lock-badge';
+        lockImg.src = 'assets/ui/lock.png';
+        lockImg.alt = 'Locked';
+        houseWrap.appendChild(lockImg);
+      } else {
+        const num = document.createElement('span');
+        num.className = 'map-num-badge';
+        num.textContent = String(lv.id + 1);
+        houseWrap.appendChild(num);
+      }
+      card.appendChild(houseWrap);
+
+      const label = document.createElement('div');
+      label.className = 'map-node-label';
+      const title = document.createElement('div');
+      title.className = 'level-card-title';
+      title.textContent = lv.name[save.lang] || lv.name.en;
+      label.appendChild(title);
+
+      if (unlocked) {
+        const st = document.createElement('div');
+        st.className = 'map-node-stars';
+        st.innerHTML = starsHtml(stars, 16);
+        label.appendChild(st);
+      }
+      if (best != null) {
+        const meta = document.createElement('div');
+        meta.className = 'level-card-meta';
+        meta.textContent = `${t('levels.best').replace('{n}', best)}`;
+        label.appendChild(meta);
+      }
+      card.appendChild(label);
+
+      if (unlocked) card.addEventListener('click', () => startLevel(lv.id));
+      grid.appendChild(card);
+    }
+  }
+
+  function applyTranslations() {
+    const save = LSX.storage.get();
+    document.documentElement.lang = save.lang;
+
+    // Menu
+    document.getElementById('btn-play').textContent = t('menu.play');
+    document.getElementById('btn-levels').textContent = t('menu.levels');
+    document.getElementById('btn-install').textContent = t('menu.install');
+    document.getElementById('rotate-title').textContent = t('menu.rotateTitle');
+    document.getElementById('rotate-body').textContent = t('menu.rotateBody');
+
+    // Settings Modal
+    document.getElementById('settings-title').textContent = t('menu.settings');
+    document.getElementById('btn-set-sound').textContent = save.sound ? `🔊  ${t('menu.soundOn')}` : `🔇  ${t('menu.soundOff')}`;
+    document.getElementById('btn-set-snow').textContent = save.snow ? `❄  ${t('menu.snowOn')}` : `❄  ${t('menu.snowOff')}`;
+    document.getElementById('btn-set-lang').textContent = `🌐  ${t('menu.langLabel')}: ${save.lang.toUpperCase()}`;
+    document.getElementById('btn-set-instr').textContent = t('menu.instructions');
+    document.getElementById('btn-set-credits').textContent = t('menu.credits');
+    document.getElementById('btn-set-unlock').textContent = t('levels.unlockAll');
+    document.getElementById('btn-set-reset').textContent = t('levels.reset');
+    document.getElementById('btn-set-close').textContent = t('menu.close');
+
+    // Pause Modal
+    document.getElementById('pause-title').textContent = t('hud.pause');
+    document.getElementById('btn-pause-resume').textContent = t('hud.resume');
+    document.getElementById('btn-pause-retry').textContent = t('hud.retry');
+    document.getElementById('btn-pause-instr').textContent = t('hud.howToPlay');
+    document.getElementById('btn-pause-levels').textContent = t('hud.menu');
+    document.getElementById('btn-pause-settings').textContent = t('hud.settings');
+    document.getElementById('btn-pause-home').textContent = t('hud.home');
+
+    // Submenus
+    document.getElementById('levels-title').textContent = t('levels.title');
+    document.getElementById('instr-title').textContent = t('instructions.title');
+    document.getElementById('instr-goal').textContent = t('instructions.goal');
+    document.getElementById('instr-controls').textContent = t('instructions.controls');
+    const itemsEl = document.getElementById('instr-items');
+    itemsEl.innerHTML = '';
+    for (const it of t('instructions.items')) {
+      const div = document.createElement('div');
+      div.className = 'instr-item';
+      div.innerHTML = `<img src="${it.img}" alt="" /><div><strong>${it.label}</strong><span>${it.desc}</span></div>`;
+      itemsEl.appendChild(div);
+    }
+
+    document.getElementById('credits-title').textContent = t('credits.title');
+    document.getElementById('credits-body').innerHTML = t('credits.lines')
+      .map((l) => (l ? `<div>${l}</div>` : '<div style="height:10px"></div>'))
+      .join('');
+
+    // Game HUD
+    document.getElementById('btn-hud-undo-label').textContent = t('hud.undo');
+
+    if (activeScreen === 'game' && engine.state) updateHud(engine.state);
+    if (activeScreen === 'levels') renderLevels();
+  }
+
+  // Menu & Header actions
+  document.getElementById('btn-play').addEventListener('click', () => {
+    const save = LSX.storage.get();
+    let target = 0;
+    for (let i = 0; i < window.LSX_LEVELS.length; i++) {
+      if (save.unlocked[i] && !save.stars[i]) { target = i; break; }
+    }
+    startLevel(target);
+  });
+  document.getElementById('btn-levels').addEventListener('click', () => showScreen('levels'));
+  document.getElementById('btn-levels-back').addEventListener('click', () => showScreen('menu'));
+  document.getElementById('btn-instr-back').addEventListener('click', () => showScreen(returnFromSub));
+  document.getElementById('btn-credits-back').addEventListener('click', () => showScreen(returnFromSub));
+
+  // Settings modal bindings
+  document.getElementById('btn-open-settings').addEventListener('click', openSettings);
+  document.getElementById('btn-set-close').addEventListener('click', closeSettings);
+  document.getElementById('btn-set-sound').addEventListener('click', () => {
+    LSX.storage.set({ sound: !LSX.storage.get().sound });
+    if (LSX.storage.get().sound) LSX.unlockAudio();
+    if (LSX.music) LSX.music.sync();
+    applyTranslations();
+  });
+  document.getElementById('btn-set-snow').addEventListener('click', () => {
+    LSX.storage.set({ snow: !LSX.storage.get().snow });
+    applyTranslations();
+  });
+  document.getElementById('btn-set-lang').addEventListener('click', () => {
+    LSX.storage.set({ lang: LSX.storage.get().lang === 'de' ? 'en' : 'de' });
+    applyTranslations();
+  });
+  document.getElementById('btn-set-instr').addEventListener('click', () => {
+    returnFromSub = activeScreen === 'game' ? 'game' : 'menu';
+    showScreen('instructions');
+  });
+  document.getElementById('btn-set-credits').addEventListener('click', () => {
+    returnFromSub = activeScreen === 'game' ? 'game' : 'menu';
+    showScreen('credits');
+  });
+  document.getElementById('btn-set-unlock').addEventListener('click', () => {
+    LSX.storage.unlockAll();
+    if (activeScreen === 'levels') renderLevels();
+    closeSettings();
+  });
+  document.getElementById('btn-set-reset').addEventListener('click', () => {
+    if (confirm(t('levels.confirmReset'))) {
+      LSX.storage.reset();
+      if (activeScreen === 'levels') renderLevels();
+      closeSettings();
+    }
+  });
+
+  // Pause modal bindings
+  document.getElementById('btn-game-pause').addEventListener('click', openPause);
+  document.getElementById('btn-pause-resume').addEventListener('click', closePause);
+  document.getElementById('btn-pause-retry').addEventListener('click', () => {
+    closePause();
+    engine.retry();
+  });
+  document.getElementById('btn-pause-instr').addEventListener('click', () => {
+    returnFromSub = 'game';
+    showScreen('instructions');
+  });
+  document.getElementById('btn-pause-levels').addEventListener('click', () => showScreen('levels'));
+  document.getElementById('btn-pause-settings').addEventListener('click', () => {
+    pauseModal.classList.add('hidden');
+    openSettings();
+  });
+  document.getElementById('btn-pause-home').addEventListener('click', () => showScreen('menu'));
+
+  // Game HUD Undo
+  document.getElementById('btn-hud-undo').addEventListener('click', () => engine.undo());
+
+  // Win Modal
+  document.getElementById('btn-win-replay').addEventListener('click', () => {
+    if (lastWinInfo) startLevel(lastWinInfo.levelId);
+  });
+  document.getElementById('btn-win-next').addEventListener('click', () => {
+    if (!lastWinInfo) return;
+    if (lastWinInfo.levelId >= window.LSX_LEVELS.length - 1) showScreen('menu');
+    else startLevel(lastWinInfo.levelId + 1);
+  });
+
+  // Keyboard shortcuts
+  const KEYS = {
+    ArrowUp: 'up', KeyW: 'up',
+    ArrowDown: 'down', KeyS: 'down',
+    ArrowLeft: 'left', KeyA: 'left',
+    ArrowRight: 'right', KeyD: 'right',
+  };
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') {
+      if (!settingsModal.classList.contains('hidden')) { closeSettings(); return; }
+      if (!pauseModal.classList.contains('hidden')) { closePause(); return; }
+      if (activeScreen === 'game') { openPause(); return; }
+      if (activeScreen === 'instructions' || activeScreen === 'credits') { showScreen(returnFromSub); return; }
+      if (activeScreen === 'levels') { showScreen('menu'); return; }
+    }
+    if (activeScreen !== 'game' || isOverlayPaused()) return;
+    const d = KEYS[e.code];
+    if (d) { e.preventDefault(); engine.setDirectionHeld(d, true); return; }
+    if (e.code === 'KeyZ' || e.code === 'Backspace') { e.preventDefault(); engine.undo(); }
+    else if (e.code === 'KeyR') { e.preventDefault(); engine.retry(); }
+  });
+  window.addEventListener('keyup', (e) => {
+    const d = KEYS[e.code];
+    if (d) engine.setDirectionHeld(d, false);
+  });
+  window.addEventListener('blur', () => engine.resetInputs());
+
+  // Swipe + Tap-to-Walk on canvas
+  let ptrStart = null;
+  let swipeHeld = null;
+  let didSwipe = false;
+  const SWIPE_PX = 24;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (activeScreen !== 'game' || isOverlayPaused()) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    ptrStart = { x: e.clientX, y: e.clientY };
+    swipeHeld = null;
+    didSwipe = false;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!ptrStart || activeScreen !== 'game' || isOverlayPaused()) return;
+    const dx = e.clientX - ptrStart.x;
+    const dy = e.clientY - ptrStart.y;
+    if (Math.hypot(dx, dy) < SWIPE_PX) return;
+    didSwipe = true;
+    const dir = Math.abs(dx) > Math.abs(dy)
+      ? (dx > 0 ? 'right' : 'left')
+      : (dy > 0 ? 'down' : 'up');
+    if (dir !== swipeHeld) {
+      if (swipeHeld) engine.setDirectionHeld(swipeHeld, false);
+      swipeHeld = dir;
+      engine.queueDirection(dir);
+      engine.setDirectionHeld(dir, true);
+      ptrStart = { x: e.clientX, y: e.clientY };
+    }
+  });
+
+  function finishPointer(e) {
+    if (swipeHeld) {
+      engine.setDirectionHeld(swipeHeld, false);
+      swipeHeld = null;
+    } else if (ptrStart && !didSwipe && e && e.type === 'pointerup') {
+      const rect = canvas.getBoundingClientRect();
+      const cx = ((e.clientX - rect.left) / rect.width) * LSX.W;
+      const cy = ((e.clientY - rect.top) / rect.height) * LSX.H;
+      engine.handleTap(cx, cy);
+    }
+    ptrStart = null;
+    didSwipe = false;
+  }
+  canvas.addEventListener('pointerup', finishPointer);
+  canvas.addEventListener('pointercancel', () => finishPointer(null));
+
+  // Auto-pause in phone portrait mode
+  const portraitMq = window.matchMedia('(orientation: portrait) and (max-width: 680px)');
+  if (portraitMq.addEventListener) portraitMq.addEventListener('change', syncPauseState);
+  window.addEventListener('resize', syncPauseState);
+  window.addEventListener('orientationchange', syncPauseState);
+  syncPauseState();
+
+  // PWA install prompt & offline service worker
+  let deferredPrompt = null;
+  const installBtn = document.getElementById('btn-install');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.classList.remove('hidden');
+  });
+  installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    try { await deferredPrompt.userChoice; } catch (_) {}
+    deferredPrompt = null;
+    installBtn.classList.add('hidden');
+  });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  // Gentle 4-frame idle animation for frontal Santa Sanchez on the main menu
+  const menuSantaEl = document.querySelector('.menu-santa');
+  const SANTA_FRONT_FRAMES = [
+    'assets/sprites/santa_front.png',
+    'assets/sprites/santa_front_1.png',
+    'assets/sprites/santa_front_2.png',
+    'assets/sprites/santa_front_3.png',
+  ];
+  SANTA_FRONT_FRAMES.forEach((src) => { const im = new Image(); im.src = src; });
+  let santaFrontIdx = 0;
+  setInterval(() => {
+    if (activeScreen !== 'menu' || !menuSantaEl) return;
+    santaFrontIdx = (santaFrontIdx + 1) % SANTA_FRONT_FRAMES.length;
+    menuSantaEl.src = SANTA_FRONT_FRAMES[santaFrontIdx];
+  }, 280);
+
+  // Animated watercolor snowstorm canvas on the Main Menu
+  const menuSnowCanvas = document.getElementById('menu-snow-canvas');
+  const menuSnowCtx = menuSnowCanvas ? menuSnowCanvas.getContext('2d') : null;
+  const menuSnow = new LSX.WatercolorSnow(896, 632, 185);
+  let lastSnowTs = performance.now();
+  function animateMenuSnow(now) {
+    const dt = Math.min(now - lastSnowTs, 60) / 1000;
+    lastSnowTs = now;
+    if (activeScreen === 'menu' && menuSnowCtx) {
+      menuSnowCtx.clearRect(0, 0, 896, 632);
+      if (LSX.storage.get().snow) {
+        menuSnow.update(dt);
+        menuSnow.draw(menuSnowCtx);
+      }
+    }
+    requestAnimationFrame(animateMenuSnow);
+  }
+  requestAnimationFrame(animateMenuSnow);
+
+  // Start/resume Deck the Halls (menu) / Greensleeves (game) on any user gesture (iOS Safari & Chrome safe)
+  const ensureMusicOnGesture = () => {
+    if (LSX.storage.get().sound) {
+      LSX.unlockAudio();
+      if (LSX.music) LSX.music.start(activeScreen === 'game' ? 'game' : 'menu');
+    }
+  };
+  ['pointerdown', 'click', 'keydown', 'touchend'].forEach((ev) =>
+    window.addEventListener(ev, ensureMusicOnGesture, { passive: true })
+  );
+
+  LSX.loadAssets().then(() => applyTranslations());
+  applyTranslations();
+})();

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e2c46" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Santa Sanchez" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png" />
+  <title>Santa Sanchez</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Almendra:wght@700&family=EB+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="stage">
+      <!-- MENU (Minimalist Indie Mobile Layout: Play + Rooftops + single ⚙ Settings button) -->
+      <section id="screen-menu" class="screen active">
+        <canvas id="menu-snow-canvas" width="896" height="632" aria-hidden="true"></canvas>
+        <div class="top-bar">
+          <button id="btn-install" class="pill-btn install-btn hidden" type="button"></button>
+          <button id="btn-open-settings" class="icon-btn icon-img-btn" type="button" aria-label="Settings">
+            <img src="assets/ui/btn_settings.png" alt="Settings" />
+          </button>
+        </div>
+
+        <div class="menu-hero">
+          <div class="menu-santa-wrap">
+            <img class="ho-bubble-img" src="assets/bg/merry_christmas.png" alt="Merry Christmas!" />
+            <img class="menu-santa" src="assets/sprites/santa_front.png" alt="Santa Sanchez waving" />
+          </div>
+          <div class="menu-right-col">
+            <div class="menu-title-block">
+              <img class="storybook-title-img" src="assets/bg/santa_sanchez.png" alt="Santa Sanchez" />
+            </div>
+            <div class="menu-panel">
+              <button id="btn-play" class="story-btn primary" type="button"></button>
+              <button id="btn-levels" class="story-btn secondary" type="button"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LEVEL SELECT (Clean Header: Back Arrow + Centered Title + Rooftop Path Map) -->
+      <section id="screen-levels" class="screen">
+        <div class="screen-header">
+          <button id="btn-levels-back" class="icon-btn icon-img-btn" type="button" aria-label="Back">
+            <img src="assets/ui/btn_back.png" alt="Back" />
+          </button>
+          <h2 id="levels-title"></h2>
+          <div class="header-spacer"></div>
+        </div>
+        <div id="levels-map" class="levels-map">
+          <svg class="levels-path-svg" viewBox="0 0 896 540" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M 110 385 C 185 260, 215 170, 285 180 C 365 190, 395 360, 465 370 C 540 380, 550 150, 609 132 C 675 115, 710 220, 753 273 C 788 320, 780 398, 735 429"
+                  fill="none" stroke="rgba(253, 224, 141, 0.72)" stroke-width="5" stroke-dasharray="10 10" stroke-linecap="round" />
+            <path d="M 110 385 C 185 260, 215 170, 285 180 C 365 190, 395 360, 465 370 C 540 380, 550 150, 609 132 C 675 115, 710 220, 753 273 C 788 320, 780 398, 735 429"
+                  fill="none" stroke="rgba(50, 30, 14, 0.4)" stroke-width="2" stroke-dasharray="10 10" stroke-linecap="round" />
+          </svg>
+          <div id="levels-grid" class="levels-path-nodes"></div>
+        </div>
+      </section>
+
+      <!-- INSTRUCTIONS -->
+      <section id="screen-instructions" class="screen">
+        <div class="screen-header">
+          <button id="btn-instr-back" class="icon-btn icon-img-btn" type="button" aria-label="Back">
+            <img src="assets/ui/btn_back.png" alt="Back" />
+          </button>
+          <h2 id="instr-title"></h2>
+          <div class="header-spacer"></div>
+        </div>
+        <div class="instr-body">
+          <div class="instr-sheet">
+            <p id="instr-goal" class="instr-banner"></p>
+            <p id="instr-controls" class="instr-sub"></p>
+            <div id="instr-items" class="instr-items"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CREDITS -->
+      <section id="screen-credits" class="screen">
+        <div class="screen-header">
+          <button id="btn-credits-back" class="icon-btn icon-img-btn" type="button" aria-label="Back">
+            <img src="assets/ui/btn_back.png" alt="Back" />
+          </button>
+          <h2 id="credits-title"></h2>
+          <div class="header-spacer"></div>
+        </div>
+        <div id="credits-body" class="credits-body"></div>
+      </section>
+
+      <!-- GAME (Ultraclean HUD: roof name left, single Pause icon right, Stats + big Undo bottom) -->
+      <section id="screen-game" class="screen">
+        <div class="canvas-wrap">
+          <canvas id="game-canvas" width="896" height="576"></canvas>
+          <div class="game-top-bar">
+            <span id="game-level-pill" class="level-pill"></span>
+            <button id="btn-game-pause" class="icon-btn icon-img-btn" type="button" aria-label="Pause">
+              <img src="assets/ui/btn_pause.png" alt="Pause" />
+            </button>
+          </div>
+          <div id="drunk-badge" class="drunk-badge hidden"></div>
+          <div id="level-hint" class="level-hint hidden"></div>
+        </div>
+
+        <div class="hud-bar">
+          <div class="hud-stats">
+            <span id="hud-moves" class="hud-stat"></span>
+            <span class="hud-stat hud-cookies"><img class="hud-cookie-icon" src="assets/sprites/gingerbread.png" alt="" /><span id="hud-cookies-val">0</span></span>
+            <div class="gluhwein-wrap">
+              <span id="hud-gluhwein-label" class="gluhwein-label"></span>
+              <div class="gluhwein-vial">
+                <div class="gluhwein-track"><div id="hud-gluhwein-fill" class="gluhwein-fill"></div></div>
+                <img class="gluhwein-frame" src="assets/ui/gluhwein_bar_frame.png" alt="" aria-hidden="true" />
+              </div>
+              <span id="hud-gluhwein-val" class="gluhwein-val">0/4</span>
+            </div>
+          </div>
+          <button id="btn-hud-undo" class="undo-pill" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+            <span id="btn-hud-undo-label"></span>
+          </button>
+        </div>
+
+        <!-- Pause Popup -->
+        <div id="pause-modal" class="modal hidden" role="dialog" aria-modal="true">
+          <div class="modal-card modal-tall">
+            <h2 id="pause-title"></h2>
+            <div class="modal-stack">
+              <button id="btn-pause-resume" class="story-btn primary" type="button"></button>
+              <button id="btn-pause-retry" class="story-btn secondary" type="button"></button>
+              <button id="btn-pause-levels" class="story-btn secondary" type="button"></button>
+              <div class="settings-links pause-links">
+                <button id="btn-pause-instr" class="link-btn" type="button"></button>
+                <button id="btn-pause-settings" class="link-btn" type="button"></button>
+              </div>
+              <button id="btn-pause-home" class="story-btn ghost" type="button"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Win / Finale Modal -->
+        <div id="win-modal" class="modal hidden" role="dialog" aria-modal="true">
+          <div class="modal-card">
+            <div id="win-stars" class="win-stars"></div>
+            <h2 id="win-title"></h2>
+            <p id="win-body"></p>
+            <div class="modal-actions">
+              <button id="btn-win-replay" class="story-btn" type="button"></button>
+              <button id="btn-win-next" class="story-btn primary" type="button"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Global Settings Modal (reachable from Menu & Pause!) -->
+      <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card modal-tall">
+          <h2 id="settings-title"></h2>
+          <div class="settings-grid">
+            <button id="btn-set-sound" class="settings-row" type="button"></button>
+            <button id="btn-set-snow" class="settings-row" type="button"></button>
+            <button id="btn-set-lang" class="settings-row" type="button"></button>
+          </div>
+          <div class="settings-links">
+            <button id="btn-set-instr" class="link-btn" type="button"></button>
+            <button id="btn-set-credits" class="link-btn" type="button"></button>
+            <button id="btn-set-unlock" class="link-btn" type="button"></button>
+            <button id="btn-set-reset" class="link-btn danger" type="button"></button>
+          </div>
+          <button id="btn-set-close" class="story-btn primary" type="button"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-screen portrait blocker on phones -->
+    <div id="rotate-overlay" class="rotate-overlay" role="dialog" aria-modal="true">
+      <div class="rotate-card">
+        <div class="rotate-icon" aria-hidden="true">📱</div>
+        <h2 id="rotate-title"></h2>
+        <p id="rotate-body"></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/levels.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/music.js"></script>
+  <script src="js/snow.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

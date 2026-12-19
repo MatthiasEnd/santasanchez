@@ -1,0 +1,1403 @@
+// Lucky Sanchez: Christmas Special (v2.0) — Watercolor Top-Down Puzzle Engine
+// 14x9 grid @ 64px = 896x576 canvas, smooth tweening, Tap-to-Walk (BFS), ice sliding,
+// cracked snow, fairy-light warning lasers, patrolling watchdogs, lantern light & snowstorm!
+window.LSX = window.LSX || {};
+
+(function () {
+  const TILE = 64;
+  const COLS = 14;
+  const ROWS = 9;
+  const W = COLS * TILE; // 896
+  const H = ROWS * TILE; // 576
+
+  const STEP_MS = 210;
+  const ICE_STEP_MS = 105;
+  const DOG_SPEED_PX = 96;      // Smooth continuous px/sec patrol until turning point!
+  const DOG_TURN_PAUSE_MS = 140;
+  const LASER_CYCLE_MS = 2800;  // 0..1200 off, 1200..1650 warn, 1650..2800 on
+
+  const DIRS = {
+    right: { dx: 1, dy: 0, angle: 0 },
+    down: { dx: 0, dy: 1, angle: Math.PI / 2 },
+    left: { dx: -1, dy: 0, angle: Math.PI },
+    up: { dx: 0, dy: -1, angle: -Math.PI / 2 },
+  };
+
+  function easeOutQuad(t) {
+    return 1 - (1 - t) * (1 - t);
+  }
+
+  class ChristmasEngine {
+    constructor(canvas, callbacks) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.callbacks = callbacks || {};
+      this.running = false;
+      this.paused = false;
+      this.rafId = null;
+      this.lastTime = 0;
+      this.levelId = 0;
+      this.rawHeld = { up: false, down: false, left: false, right: false };
+      this.inputQueue = [];
+      this.walkPath = [];
+      this.tapMarker = null;
+      this.state = null;
+      this.snow = new window.LSX.WatercolorSnow(W, H, 105);
+      this.lightCanvas = document.createElement('canvas');
+      this.lightCanvas.width = W / 2;
+      this.lightCanvas.height = H / 2;
+      this.lightCtx = this.lightCanvas.getContext('2d');
+      this.lightCtx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+      this.blueCandyCanvas = null;
+      this.snowOnCache = true;
+      this.lastSnowCheck = 0;
+      this.particles = [];
+      this.dpr = 1;
+      this.setupHiDpi();
+    }
+
+    getBlueCandyCanvas() {
+      const src = window.LSX.images && window.LSX.images.candycane;
+      if (!src || !src.complete || !src.naturalWidth) return src;
+      if (this.blueCandyCanvas) return this.blueCandyCanvas;
+      const c = document.createElement('canvas');
+      c.width = src.naturalWidth;
+      c.height = src.naturalHeight;
+      const cx = c.getContext('2d');
+      cx.filter = 'hue-rotate(210deg) saturate(1.18)';
+      cx.drawImage(src, 0, 0);
+      cx.filter = 'none';
+      this.blueCandyCanvas = c;
+      return c;
+    }
+
+    setupHiDpi() {
+      const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
+      if (this.dpr === dpr && this.canvas.width === Math.round(W * dpr)) return;
+      this.dpr = dpr;
+      this.canvas.width = Math.round(W * dpr);
+      this.canvas.height = Math.round(H * dpr);
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.ctx.imageSmoothingEnabled = true;
+      this.ctx.imageSmoothingQuality = 'high';
+      this.lightCtx.imageSmoothingEnabled = true;
+      this.lightCtx.imageSmoothingQuality = 'high';
+    }
+
+    spawnParticles(cx, cy, color, count, speed) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = (speed || 55) * (0.4 + Math.random() * 0.8);
+        this.particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          r: 2 + Math.random() * 3,
+          color,
+          life: 0.35 + Math.random() * 0.3,
+          maxLife: 0.65,
+        });
+      }
+    }
+
+    resetInputs() {
+      this.rawHeld = { up: false, down: false, left: false, right: false };
+      this.inputQueue = [];
+      this.walkPath = [];
+      this.tapMarker = null;
+    }
+
+    setPaused(val) {
+      this.paused = Boolean(val);
+      if (this.paused) {
+        this.rawHeld = { up: false, down: false, left: false, right: false };
+      } else {
+        this.lastTime = performance.now();
+      }
+    }
+
+    setDirectionHeld(dir, isDown) {
+      if (dir in this.rawHeld) {
+        this.rawHeld[dir] = isDown;
+        if (isDown) {
+          this.walkPath = [];
+          this.tapMarker = null;
+        }
+      }
+    }
+
+    queueDirection(dir) {
+      if (dir in this.rawHeld) {
+        this.walkPath = [];
+        this.tapMarker = null;
+        if (this.inputQueue.length < 2) this.inputQueue.push(dir);
+      }
+    }
+
+    mapDirection(dir) {
+      if (!this.state || !this.state.drunk) return dir;
+      if (dir === 'up') return 'left';
+      if (dir === 'down') return 'right';
+      if (dir === 'right') return 'down';
+      if (dir === 'left') return 'up';
+      return dir;
+    }
+
+    loadLevel(levelId) {
+      const lv = window.LSX_LEVELS[levelId];
+      if (!lv) return;
+      this.levelId = levelId;
+      this.resetInputs();
+      this.particles = [];
+
+      const floor = Array.from({ length: ROWS }, () => Array(COLS).fill('snow'));
+      const walls = new Set();
+      const pines = [];
+      const doors = [];
+      const switchesRed = [];
+      const switchesBlue = [];
+      const gifts = [];
+      const pickups = [];
+      const lasers = [];
+      const dogs = [];
+      let player = { gx: 1, gy: 1, x: TILE, y: TILE, angle: 0, scale: 1 };
+      let key = { gx: 0, gy: 0, present: false };
+      let goal = { gx: 0, gy: 0, open: false };
+
+      for (let y = 0; y < ROWS; y++) {
+        const row = lv.rows[y];
+        for (let x = 0; x < COLS; x++) {
+          const ch = row[x];
+          const k = `${x},${y}`;
+          switch (ch) {
+            case 'X': walls.add(k); break;
+            case 'P': pines.push({ gx: x, gy: y }); walls.add(k); break;
+            case 'O': player = { gx: x, gy: y, x: x * TILE, y: y * TILE, angle: 0, scale: 1 }; break;
+            case 'Z': goal = { gx: x, gy: y, open: false }; break;
+            case 'S': key = { gx: x, gy: y, present: true }; break;
+            case '#': gifts.push({ gx: x, gy: y, x: x * TILE, y: y * TILE, onRed: false, onBlue: false }); break;
+            case 'I': switchesRed.push({ gx: x, gy: y, pressed: false }); break;
+            case 'R': switchesBlue.push({ gx: x, gy: y, pressed: false }); break;
+            case 'L': doors.push({ gx: x, gy: y, color: 'red', orient: 'h', open: false }); break;
+            case 'l': doors.push({ gx: x, gy: y, color: 'red', orient: 'v', open: false }); break;
+            case 'T': doors.push({ gx: x, gy: y, color: 'blue', orient: 'h', open: false }); break;
+            case 't': doors.push({ gx: x, gy: y, color: 'blue', orient: 'v', open: false }); break;
+            case '*': pickups.push({ kind: 'cookie', gx: x, gy: y }); break;
+            case '+': pickups.push({ kind: 'gluhwein', gx: x, gy: y }); break;
+            case '~': floor[y][x] = 'ice'; break;
+            case 'B': floor[y][x] = 'cracked'; break;
+            case 'a': lasers.push({ gx: x, gy: y, orient: 'h', phase: 'off' }); break;
+            case 'b': lasers.push({ gx: x, gy: y, orient: 'v', phase: 'off' }); break;
+            case 'H': dogs.push({ gx: x, gy: y, x: x * TILE, y: y * TILE, axis: 'h', dir: 1, turnPause: 0, phase: Math.random() * 6 }); break;
+            case 'V': dogs.push({ gx: x, gy: y, x: x * TILE, y: y * TILE, axis: 'v', dir: 1, turnPause: 0, phase: Math.random() * 6 }); break;
+            default: break;
+          }
+        }
+      }
+
+      this.state = {
+        levelId,
+        par: lv.par,
+        floor,
+        walls,
+        pines,
+        doors,
+        switchesRed,
+        switchesBlue,
+        gifts,
+        pickups,
+        lasers,
+        dogs,
+        player,
+        key,
+        goal,
+        moves: 0,
+        cookies: 0,
+        gluhwein: 0,
+        drunk: false,
+        moveAnim: null,     // { fromX, fromY, toX, toY, dir, elapsed, dur, giftIdx, giftFromX, giftFromY, giftToX, giftToY, sliding }
+        walkFrame: 0,
+        laserClock: 0,
+        deadReason: null,   // 'dog' | 'laser'
+        deadTimer: 0,
+        won: false,
+        winTimer: 0,
+        winReported: false,
+        undoStack: [],
+        doorFlash: 0,
+        chimneySmoke: [],
+        time: 0,
+      };
+
+      this.updateSwitchesAndDoors(true);
+      this.notifyHud();
+      this.render();
+    }
+
+    start() {
+      if (this.running) return;
+      this.running = true;
+      this.lastTime = performance.now();
+      const loop = (now) => {
+        if (!this.running) return;
+        const dt = Math.min(now - this.lastTime, 60);
+        this.lastTime = now;
+        if (!this.paused) {
+          this.update(dt);
+        }
+        this.render();
+        this.rafId = requestAnimationFrame(loop);
+      };
+      this.rafId = requestAnimationFrame(loop);
+    }
+
+    stop() {
+      this.running = false;
+      if (this.rafId != null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      this.resetInputs();
+    }
+
+    notifyHud() {
+      if (this.callbacks.onHudUpdate && this.state) {
+        this.callbacks.onHudUpdate(this.state);
+      }
+    }
+
+    // --- Collision & Grid helpers ---
+    isTileBlockedForPlayer(gx, gy) {
+      const s = this.state;
+      if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return true;
+      if (s.walls.has(`${gx},${gy}`)) return true;
+      if (s.floor[gy][gx] === 'hole') return true;
+      for (const d of s.doors) {
+        if (!d.open && d.gx === gx && d.gy === gy) return true;
+      }
+      return false;
+    }
+
+    isTileBlockedForGift(gx, gy, ignoreIdx) {
+      if (this.isTileBlockedForPlayer(gx, gy)) return true;
+      const s = this.state;
+      for (let i = 0; i < s.gifts.length; i++) {
+        if (i !== ignoreIdx && s.gifts[i].gx === gx && s.gifts[i].gy === gy) return true;
+      }
+      return false;
+    }
+
+    findGiftAt(gx, gy) {
+      const s = this.state;
+      for (let i = 0; i < s.gifts.length; i++) {
+        if (s.gifts[i].gx === gx && s.gifts[i].gy === gy) return i;
+      }
+      return -1;
+    }
+
+    // --- Tap-to-Walk (BFS shortest path) ---
+    handleTap(canvasX, canvasY) {
+      const s = this.state;
+      if (!s || s.deadReason || s.won) return;
+      const gx = Math.floor(canvasX / TILE);
+      const gy = Math.floor(canvasY / TILE);
+      if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return;
+      if (gx === s.player.gx && gy === s.player.gy) return;
+
+      // If tapping an adjacent tile (including a pushable gift!), step/push directly!
+      const dx = gx - s.player.gx;
+      const dy = gy - s.player.gy;
+      if (Math.abs(dx) + Math.abs(dy) === 1) {
+        const dir = dx === 1 ? 'right' : dx === -1 ? 'left' : dy === 1 ? 'down' : 'up';
+        // Tap directly represents physical desired tile (when drunk, rotate like swipe!)
+        this.queueDirection(dir);
+        return;
+      }
+
+      // Otherwise BFS to target tile (avoiding gifts & closed doors & holes)
+      if (this.isTileBlockedForPlayer(gx, gy) || this.findGiftAt(gx, gy) !== -1) return;
+
+      const startKey = `${s.player.gx},${s.player.gy}`;
+      const queue = [{ gx: s.player.gx, gy: s.player.gy, path: [] }];
+      const visited = new Set([startKey]);
+      const order = ['right', 'left', 'down', 'up'];
+
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        if (cur.gx === gx && cur.gy === gy) {
+          this.walkPath = cur.path;
+          this.tapMarker = { gx, gy, ttl: 0.7 };
+          return;
+        }
+        for (const d of order) {
+          const nx = cur.gx + DIRS[d].dx;
+          const ny = cur.gy + DIRS[d].dy;
+          const nk = `${nx},${ny}`;
+          if (visited.has(nk)) continue;
+          if (this.isTileBlockedForPlayer(nx, ny)) continue;
+          if (this.findGiftAt(nx, ny) !== -1) continue;
+          visited.add(nk);
+          queue.push({ gx: nx, gy: ny, path: cur.path.concat(d) });
+        }
+      }
+    }
+
+    // --- Undo stack ---
+    pushUndo() {
+      const s = this.state;
+      s.undoStack.push({
+        gx: s.player.gx,
+        gy: s.player.gy,
+        angle: s.player.angle,
+        gifts: s.gifts.map((g) => ({ gx: g.gx, gy: g.gy })),
+        floor: s.floor.map((r) => r.slice()),
+        pickups: s.pickups.map((p) => ({ ...p })),
+        keyPresent: s.key.present,
+        goalOpen: s.goal.open,
+        moves: s.moves,
+        cookies: s.cookies,
+        gluhwein: s.gluhwein,
+        drunk: s.drunk,
+      });
+      if (s.undoStack.length > 250) s.undoStack.shift();
+    }
+
+    undo() {
+      const s = this.state;
+      if (!s || s.undoStack.length === 0 || s.won) return;
+      const snap = s.undoStack.pop();
+      s.player.gx = snap.gx;
+      s.player.gy = snap.gy;
+      s.player.x = snap.gx * TILE;
+      s.player.y = snap.gy * TILE;
+      s.player.angle = snap.angle;
+      s.player.scale = 1;
+      s.gifts = snap.gifts.map((g) => ({
+        gx: g.gx, gy: g.gy, x: g.gx * TILE, y: g.gy * TILE, onRed: false, onBlue: false,
+      }));
+      s.floor = snap.floor.map((r) => r.slice());
+      s.pickups = snap.pickups.map((p) => ({ ...p }));
+      s.key.present = snap.keyPresent;
+      s.goal.open = snap.goalOpen;
+      s.moves = snap.moves;
+      s.cookies = snap.cookies;
+      s.gluhwein = snap.gluhwein;
+      s.drunk = snap.drunk;
+      s.moveAnim = null;
+      s.deadReason = null;
+      s.deadTimer = 0;
+      this.walkPath = [];
+      this.inputQueue = [];
+      this.tapMarker = null;
+      window.LSX.playSound('undo');
+      this.updateSwitchesAndDoors(true);
+      this.notifyHud();
+      this.render();
+    }
+
+    retry() {
+      this.loadLevel(this.levelId);
+    }
+
+    // --- Movement initiation ---
+    tryStartMove(dir, isIceSlide) {
+      const s = this.state;
+      const d = DIRS[dir];
+      const nx = s.player.gx + d.dx;
+      const ny = s.player.gy + d.dy;
+
+      s.player.angle = d.angle;
+      if (this.isTileBlockedForPlayer(nx, ny)) return false;
+
+      const giftIdx = this.findGiftAt(nx, ny);
+      if (giftIdx !== -1) {
+        if (isIceSlide) return false; // Stop sliding if Santa hits a gift
+        const gnx = nx + d.dx;
+        const gny = ny + d.dy;
+        if (this.isTileBlockedForGift(gnx, gny, giftIdx)) return false;
+
+        this.pushUndo();
+        s.moves++;
+        const gift = s.gifts[giftIdx];
+        const onIce = s.floor[gny][gnx] === 'ice';
+        s.moveAnim = {
+          fromX: s.player.gx * TILE,
+          fromY: s.player.gy * TILE,
+          toX: nx * TILE,
+          toY: ny * TILE,
+          toGx: nx,
+          toGy: ny,
+          prevGx: s.player.gx,
+          prevGy: s.player.gy,
+          dir,
+          elapsed: 0,
+          dur: STEP_MS,
+          giftIdx,
+          giftFromX: gift.gx * TILE,
+          giftFromY: gift.gy * TILE,
+          giftToX: gnx * TILE,
+          giftToY: gny * TILE,
+          giftToGx: gnx,
+          giftToGy: gny,
+          giftSlideAfter: onIce,
+        };
+        this.spawnParticles(gift.x + TILE / 2, gift.y + TILE / 2, '#f8fafc', 7, 45);
+        window.LSX.playSound('push');
+        window.LSX.vibrate(10);
+        this.notifyHud();
+        return true;
+      }
+
+      if (!isIceSlide) {
+        this.pushUndo();
+        s.moves++;
+      }
+      s.moveAnim = {
+        fromX: s.player.gx * TILE,
+        fromY: s.player.gy * TILE,
+        toX: nx * TILE,
+        toY: ny * TILE,
+        toGx: nx,
+        toGy: ny,
+        prevGx: s.player.gx,
+        prevGy: s.player.gy,
+        dir,
+        elapsed: 0,
+        dur: isIceSlide ? ICE_STEP_MS : STEP_MS,
+        giftIdx: -1,
+        sliding: Boolean(isIceSlide),
+      };
+      if (isIceSlide) {
+        this.spawnParticles(s.player.x + TILE / 2, s.player.y + TILE / 2, '#bae6fd', 5, 40);
+        window.LSX.playSound('ice');
+      } else {
+        window.LSX.playSound('step');
+      }
+      this.notifyHud();
+      return true;
+    }
+
+    slideGiftOnIce(giftIdx, dir) {
+      const s = this.state;
+      const g = s.gifts[giftIdx];
+      if (!g) return;
+      const d = DIRS[dir];
+      while (s.floor[g.gy][g.gx] === 'ice') {
+        const nx = g.gx + d.dx;
+        const ny = g.gy + d.dy;
+        if (this.isTileBlockedForGift(nx, ny, giftIdx)) break;
+        g.gx = nx;
+        g.gy = ny;
+        g.x = nx * TILE;
+        g.y = ny * TILE;
+        this.spawnParticles(g.x + TILE / 2, g.y + TILE / 2, '#bae6fd', 5, 45);
+      }
+      window.LSX.playSound('ice');
+    }
+
+    onStepArrived(anim) {
+      const s = this.state;
+      // Break cracked snow left behind Santa!
+      if (s.floor[anim.prevGy][anim.prevGx] === 'cracked') {
+        s.floor[anim.prevGy][anim.prevGx] = 'hole';
+        this.spawnParticles(anim.prevGx * TILE + TILE / 2, anim.prevGy * TILE + TILE / 2, '#cbd5e1', 10, 60);
+        window.LSX.playSound('crack');
+        window.LSX.vibrate(14);
+      }
+
+      s.player.gx = anim.toGx;
+      s.player.gy = anim.toGy;
+      s.player.x = anim.toX;
+      s.player.y = anim.toY;
+
+      if (anim.giftIdx >= 0 && anim.giftIdx < s.gifts.length) {
+        const g = s.gifts[anim.giftIdx];
+        g.gx = anim.giftToGx;
+        g.gy = anim.giftToGy;
+        g.x = anim.giftToX;
+        g.y = anim.giftToY;
+        if (anim.giftSlideAfter) {
+          this.slideGiftOnIce(anim.giftIdx, anim.dir);
+        }
+      }
+
+      // Collect pickups
+      for (let i = s.pickups.length - 1; i >= 0; i--) {
+        const p = s.pickups[i];
+        if (p.gx === s.player.gx && p.gy === s.player.gy) {
+          if (p.kind === 'cookie') {
+            s.cookies++;
+            if (s.gluhwein > 0) s.gluhwein--;
+            this.spawnParticles(s.player.x + TILE / 2, s.player.y + TILE / 2, '#fbbf24', 9, 65);
+            window.LSX.playSound('cookie');
+            window.LSX.vibrate(10);
+          } else {
+            if (s.gluhwein < 4) s.gluhwein++;
+            this.spawnParticles(s.player.x + TILE / 2, s.player.y + TILE / 2, '#f87171', 9, 60);
+            window.LSX.playSound('gluhwein');
+            window.LSX.vibrate(18);
+          }
+          s.pickups.splice(i, 1);
+        }
+      }
+
+      // Update drunk state
+      if (s.gluhwein >= 4) s.drunk = true;
+      else if (s.gluhwein <= 1) s.drunk = false;
+
+      // Key pickup
+      if (s.key.present && s.key.gx === s.player.gx && s.key.gy === s.player.gy) {
+        s.key.present = false;
+        s.goal.open = true;
+        this.spawnParticles(s.player.x + TILE / 2, s.player.y + TILE / 2, '#fde047', 18, 90);
+        window.LSX.playSound('key');
+        window.LSX.vibrate([18, 24, 24]);
+      }
+
+      this.updateSwitchesAndDoors(false);
+
+      // Check win (Chimney!)
+      if (s.goal.open && s.player.gx === s.goal.gx && s.player.gy === s.goal.gy) {
+        s.won = true;
+        s.winTimer = 0;
+        this.walkPath = [];
+        this.inputQueue = [];
+        this.spawnParticles(s.goal.gx * TILE + TILE / 2, s.goal.gy * TILE + TILE / 2, '#fde047', 26, 110);
+        window.LSX.playSound('win');
+        window.LSX.vibrate([20, 30, 20, 30, 45]);
+        this.notifyHud();
+        return;
+      }
+
+      this.notifyHud();
+
+      // Continue sliding if Santa landed on black ice!
+      if (s.floor[s.player.gy][s.player.gx] === 'ice') {
+        const slid = this.tryStartMove(anim.dir, true);
+        if (slid) return;
+      }
+    }
+
+    updateSwitchesAndDoors(silent) {
+      const s = this.state;
+      let swOn = false;
+      let swOff = false;
+
+      const checkList = (list) => {
+        for (const sw of list) {
+          const prev = sw.pressed;
+          sw.pressed =
+            (s.player.gx === sw.gx && s.player.gy === sw.gy) ||
+            s.gifts.some((g) => g.gx === sw.gx && g.gy === sw.gy);
+          if (sw.pressed && !prev) swOn = true;
+          else if (!sw.pressed && prev) swOff = true;
+        }
+      };
+      checkList(s.switchesRed);
+      checkList(s.switchesBlue);
+
+      for (const g of s.gifts) {
+        g.onRed = s.switchesRed.some((sw) => sw.gx === g.gx && sw.gy === g.gy);
+        g.onBlue = s.switchesBlue.some((sw) => sw.gx === g.gx && sw.gy === g.gy);
+      }
+
+      const redOpen = s.switchesRed.length > 0 && s.switchesRed.every((sw) => sw.pressed);
+      const blueOpen = s.switchesBlue.length > 0 && s.switchesBlue.every((sw) => sw.pressed);
+      let dOpen = false;
+      let dClose = false;
+      for (const d of s.doors) {
+        const prev = d.open;
+        if (d.color === 'red' && s.switchesRed.length > 0) d.open = redOpen;
+        if (d.color === 'blue' && s.switchesBlue.length > 0) d.open = blueOpen;
+        if (d.open && !prev) dOpen = true;
+        else if (!d.open && prev) dClose = true;
+      }
+      if (dOpen || dClose) s.doorFlash = 0.45;
+      if (!silent) {
+        if (dOpen) window.LSX.playSound('doorOpen');
+        else if (dClose) window.LSX.playSound('doorClose');
+        else if (swOn) window.LSX.playSound('switchOn');
+        else if (swOff) window.LSX.playSound('switchOff');
+      }
+    }
+
+    updateLasers(dt) {
+      const s = this.state;
+      s.laserClock = (s.laserClock + dt) % LASER_CYCLE_MS;
+      const phase = s.laserClock < 1200 ? 'off' : s.laserClock < 1600 ? 'warn' : 'on';
+      for (const lz of s.lasers) {
+        lz.phase = phase;
+        if (phase === 'on') {
+          if (s.player.gx === lz.gx && s.player.gy === lz.gy) {
+            this.triggerDeath('laser');
+            return;
+          }
+          for (let i = s.gifts.length - 1; i >= 0; i--) {
+            const g = s.gifts[i];
+            if (g.gx === lz.gx && g.gy === lz.gy) {
+              this.spawnParticles(g.x + TILE / 2, g.y + TILE / 2, '#fde047', 16, 95);
+              s.gifts.splice(i, 1);
+              window.LSX.playSound('zap');
+              this.updateSwitchesAndDoors(false);
+            }
+          }
+        }
+      }
+    }
+
+    updateDogs(dt) {
+      const s = this.state;
+      const dtSec = dt / 1000;
+      for (const dog of s.dogs) {
+        if (dog.turnPause > 0) {
+          dog.turnPause -= dt;
+        } else {
+          // Smooth continuous patrol all the way to the turning point!
+          dog.phase += dtSec * 8.5;
+          const dx = dog.axis === 'h' ? dog.dir : 0;
+          const dy = dog.axis === 'v' ? dog.dir : 0;
+          const step = DOG_SPEED_PX * dtSec;
+          const nx = dog.x + dx * step;
+          const ny = dog.y + dy * step;
+
+          // Look ahead at the leading edge tile
+          const checkGx = dog.axis === 'h'
+            ? (dog.dir > 0 ? Math.floor((nx + TILE - 10) / TILE) : Math.floor((nx + 10) / TILE))
+            : Math.round(nx / TILE);
+          const checkGy = dog.axis === 'v'
+            ? (dog.dir > 0 ? Math.floor((ny + TILE - 10) / TILE) : Math.floor((ny + 10) / TILE))
+            : Math.round(ny / TILE);
+
+          if (this.isTileBlockedForGift(checkGx, checkGy, -1)) {
+            dog.dir *= -1;
+            dog.turnPause = DOG_TURN_PAUSE_MS;
+          } else {
+            dog.x = nx;
+            dog.y = ny;
+          }
+          dog.gx = Math.round(dog.x / TILE);
+          dog.gy = Math.round(dog.y / TILE);
+        }
+
+        // Check catch: ONLY when Santa actually touches the watchdog itself (not its light cone!)
+        const playerCx = s.player.x + TILE / 2;
+        const playerCy = s.player.y + TILE / 2;
+        const dogCx = dog.x + TILE / 2;
+        const dogCy = dog.y + TILE / 2;
+        const hitDog = Math.hypot(playerCx - dogCx, playerCy - dogCy) < TILE * 0.56;
+        if (hitDog) {
+          this.triggerDeath('dog');
+          return;
+        }
+      }
+    }
+
+    triggerDeath(reason) {
+      const s = this.state;
+      if (s.deadReason || s.won) return;
+      s.deadReason = reason;
+      s.deadTimer = 0;
+      this.walkPath = [];
+      this.inputQueue = [];
+      this.spawnParticles(s.player.x + TILE / 2, s.player.y + TILE / 2, reason === 'dog' ? '#fb923c' : '#fde047', 16, 95);
+      window.LSX.playSound(reason === 'dog' ? 'bark' : 'zap');
+      window.LSX.vibrate([45, 30, 65]);
+      this.notifyHud();
+    }
+
+    update(dt) {
+      const s = this.state;
+      if (!s) return;
+      const dtSec = dt / 1000;
+      s.time += dtSec;
+      if (s.doorFlash > 0) s.doorFlash = Math.max(0, s.doorFlash - dtSec);
+      if (this.tapMarker) {
+        this.tapMarker.ttl -= dtSec;
+        if (this.tapMarker.ttl <= 0) this.tapMarker = null;
+      }
+
+      // Painterly watercolor snowstorm update
+      if (window.LSX.storage.get().snow && this.snow) {
+        this.snow.update(dtSec);
+      }
+
+      // Gentle chimney smoke puffs when goal is unlocked!
+      if (s.goal.open && Math.random() < dtSec * 3.5) {
+        s.chimneySmoke.push({
+          x: s.goal.gx * TILE + 32 + (Math.random() - 0.5) * 10,
+          y: s.goal.gy * TILE + 18,
+          vx: -14 + Math.random() * 8,
+          vy: -24 - Math.random() * 14,
+          r: 6 + Math.random() * 4,
+          life: 1.4,
+          maxLife: 1.4,
+        });
+      }
+      for (let i = s.chimneySmoke.length - 1; i >= 0; i--) {
+        const sm = s.chimneySmoke[i];
+        sm.life -= dtSec;
+        sm.x += sm.vx * dtSec;
+        sm.y += sm.vy * dtSec;
+        sm.r += dtSec * 8;
+        if (sm.life <= 0) s.chimneySmoke.splice(i, 1);
+      }
+
+      // Action particles
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const pt = this.particles[i];
+        pt.life -= dtSec;
+        pt.x += pt.vx * dtSec;
+        pt.y += pt.vy * dtSec;
+        pt.vx *= 0.94;
+        pt.vy *= 0.94;
+        if (pt.life <= 0) this.particles.splice(i, 1);
+      }
+
+      if (s.deadReason) {
+        s.deadTimer += dt;
+        if (s.deadTimer >= 1350) this.retry();
+        return;
+      }
+
+      if (s.won) {
+        s.winTimer += dt;
+        // Shrink Santa down into the glowing chimney!
+        s.player.scale = Math.max(0, 1 - s.winTimer / 520);
+        s.player.angle += dtSec * 6;
+        if (!s.winReported && s.winTimer >= 700) {
+          s.winReported = true;
+          const stars = s.moves <= s.par ? 3 : s.moves <= s.par + 8 ? 2 : 1;
+          window.LSX.storage.recordWin(s.levelId, s.moves, stars);
+          if (this.callbacks.onWin) {
+            this.callbacks.onWin({ levelId: s.levelId, moves: s.moves, par: s.par, stars });
+          }
+        }
+        return;
+      }
+
+      // Animate player (and pushed gift)
+      if (s.moveAnim) {
+        const a = s.moveAnim;
+        a.elapsed += dt;
+        const p = Math.min(1, a.elapsed / a.dur);
+        const e = a.sliding ? p : easeOutQuad(p);
+        s.player.x = a.fromX + (a.toX - a.fromX) * e;
+        s.player.y = a.fromY + (a.toY - a.fromY) * e;
+        if (a.giftIdx >= 0 && a.giftIdx < s.gifts.length) {
+          s.gifts[a.giftIdx].x = a.giftFromX + (a.giftToX - a.giftFromX) * e;
+          s.gifts[a.giftIdx].y = a.giftFromY + (a.giftToY - a.giftFromY) * e;
+        }
+        s.walkFrame = Math.floor((a.elapsed / 55) % 4);
+        if (p >= 1) {
+          s.moveAnim = null;
+          this.onStepArrived(a);
+        }
+      } else {
+        s.walkFrame = 0;
+        // Next move from queue, tap-to-walk path, or held keys
+        let nextRaw = null;
+        if (this.inputQueue.length > 0) {
+          nextRaw = this.inputQueue.shift();
+          this.tryStartMove(this.mapDirection(nextRaw), false);
+        } else if (this.walkPath.length > 0) {
+          const stepDir = this.walkPath.shift();
+          if (!this.tryStartMove(stepDir, false)) {
+            this.walkPath = [];
+          }
+        } else {
+          for (const d of ['right', 'left', 'up', 'down']) {
+            if (this.rawHeld[d]) {
+              if (this.tryStartMove(this.mapDirection(d), false)) break;
+            }
+          }
+        }
+      }
+
+      this.updateLasers(dt);
+      if (!s.deadReason) this.updateDogs(dt);
+    }
+
+    // --- Watercolor Rendering ---
+    drawCandyDoor(ctx, d) {
+      const imgs = window.LSX.images;
+      const sprite = d.color === 'blue' ? this.getBlueCandyCanvas() : imgs.candycane;
+      const x = d.gx * TILE;
+      const y = d.gy * TILE;
+      const cx = x + TILE / 2;
+      const cy = y + TILE / 2;
+
+      ctx.save();
+
+      if (d.open) {
+        // Subtle open stubs showing where the candycane barrier retracted
+        ctx.globalAlpha = 0.45;
+        if (d.orient === 'h') {
+          ctx.drawImage(sprite, x - 2, y + 18, 12, 28);
+          ctx.drawImage(sprite, x + TILE - 10, y + 18, 12, 28);
+        } else {
+          ctx.drawImage(sprite, x + 18, y - 2, 28, 12);
+          ctx.drawImage(sprite, x + 18, y + TILE - 10, 28, 12);
+        }
+        ctx.restore();
+        return;
+      }
+
+      // Drop shadow beneath the candycane barrier
+      ctx.save();
+      ctx.fillStyle = 'rgba(10, 14, 26, 0.35)';
+      ctx.translate(cx + 2, cy + 4);
+      if (d.orient === 'h') ctx.rotate(Math.PI / 2);
+      ctx.beginPath();
+      ctx.roundRect(-14, -30, 28, 60, 12);
+      ctx.fill();
+      ctx.restore();
+
+      // Draw hand-painted candycane sprite!
+      ctx.translate(cx, cy);
+      if (d.orient === 'h') ctx.rotate(Math.PI / 2);
+      ctx.drawImage(sprite, -20, -34, 40, 68);
+      ctx.restore();
+    }
+
+    drawFairyLaser(ctx, lz, time) {
+      const x = lz.gx * TILE;
+      const y = lz.gy * TILE;
+      const isH = lz.orient === 'h';
+      ctx.save();
+
+      // Dark wrought-iron mounting brackets
+      ctx.fillStyle = '#2d1e14';
+      ctx.strokeStyle = '#c9a45c';
+      ctx.lineWidth = 1.5;
+      if (isH) {
+        ctx.fillRect(x, y + 24, 7, 16);
+        ctx.strokeRect(x, y + 24, 7, 16);
+        ctx.fillRect(x + TILE - 7, y + 24, 7, 16);
+        ctx.strokeRect(x + TILE - 7, y + 24, 7, 16);
+      } else {
+        ctx.fillRect(x + 24, y, 16, 7);
+        ctx.strokeRect(x + 24, y, 16, 7);
+        ctx.fillRect(x + 24, y + TILE - 7, 16, 7);
+        ctx.strokeRect(x + 24, y + TILE - 7, 16, 7);
+      }
+
+      // Slightly drooping fairy-light wire (quadratic Bezier!)
+      const x0 = isH ? x + 5 : x + 32;
+      const y0 = isH ? y + 32 : y + 5;
+      const x1 = isH ? x + TILE - 5 : x + 32;
+      const y1 = isH ? y + 32 : y + TILE - 5;
+      const cx = isH ? x + 32 : x + 38;
+      const cy = isH ? y + 38 : y + 32;
+
+      if (lz.phase === 'on') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.38)';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cx, cy, x1, y1);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 3.6;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cx, cy, x1, y1);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Visible dark cord (ALWAYS visible so it reads unmistakably as a string of fairy lights!)
+      ctx.strokeStyle = lz.phase === 'warn' ? '#d97706' : '#1f2937';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(cx, cy, x1, y1);
+      ctx.stroke();
+
+      // 5 cute colored bulbs strung along the Bezier cord
+      const bulbColorsOn = ['#ef4444', '#fde047', '#22c55e', '#38bdf8', '#fb923c'];
+      const bulbColorsOff = ['#574141', '#5a533c', '#3c4d42', '#3a4b56', '#594739'];
+      for (let i = 0; i < 5; i++) {
+        const t = (i + 1) / 6;
+        const inv = 1 - t;
+        const bx = inv * inv * x0 + 2 * inv * t * cx + t * t * x1;
+        const by = inv * inv * y0 + 2 * inv * t * cy + t * t * y1;
+
+        // Tiny brass bulb socket
+        ctx.fillStyle = '#3b281c';
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (lz.phase === 'on') {
+          ctx.save();
+          ctx.globalAlpha = 0.35;
+          ctx.fillStyle = bulbColorsOn[i];
+          ctx.beginPath();
+          ctx.arc(bx, by + (isH ? 3 : 0), 9.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = bulbColorsOn[i];
+          ctx.beginPath();
+          ctx.arc(bx, by + (isH ? 3 : 0), 4.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(bx - 1, by + (isH ? 2 : -1), 1.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (lz.phase === 'warn') {
+          const pulse = 0.55 + Math.sin(time * 30 + i) * 0.45;
+          ctx.save();
+          ctx.globalAlpha = pulse;
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(bx, by + (isH ? 3 : 0), 4.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          ctx.fillStyle = bulbColorsOff[i];
+          ctx.beginPath();
+          ctx.arc(bx, by + (isH ? 3 : 0), 3.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    drawWallAutotile(ctx, x, y, imgs, walls) {
+      const px = x * TILE;
+      const py = y * TILE;
+      const hasN = walls.has(`${x},${y - 1}`);
+      const hasS = walls.has(`${x},${y + 1}`);
+      const hasW = walls.has(`${x - 1},${y}`);
+      const hasE = walls.has(`${x + 1},${y}`);
+
+      // Drop shadow cast southward onto dark slate roof
+      if (!hasS) {
+        ctx.fillStyle = 'rgba(7, 11, 20, 0.48)';
+        ctx.fillRect(px, py + TILE, TILE, 10);
+      }
+      if (!hasE) {
+        ctx.fillStyle = 'rgba(7, 11, 20, 0.28)';
+        ctx.fillRect(px + TILE, py, 6, TILE);
+      }
+
+      // Varied warm terracotta watercolor brick texture (deterministic mirror/crop per tile)
+      const hash = (x * 31 + y * 17) & 3;
+      ctx.save();
+      ctx.translate(px + TILE / 2, py + TILE / 2);
+      if (hash === 1) ctx.scale(-1, 1);
+      else if (hash === 2) ctx.scale(1, -1);
+      else if (hash === 3) ctx.scale(-1, -1);
+      ctx.drawImage(imgs.tileBrickWall, -TILE / 2, -TILE / 2, TILE, TILE);
+      ctx.restore();
+
+      // Subtle warm/cool tint variation so walls feel hand-painted, not copy-pasted
+      if (hash === 1 || hash === 3) {
+        ctx.fillStyle = 'rgba(40, 22, 14, 0.14)';
+        ctx.fillRect(px, py, TILE, TILE);
+      } else if (hash === 2) {
+        ctx.fillStyle = 'rgba(255, 220, 185, 0.08)';
+        ctx.fillRect(px, py, TILE, TILE);
+      }
+
+      // Connected cream snow trim + sepia ink edge ONLY on exposed borders (true continuous walls!)
+      ctx.strokeStyle = '#331c10';
+      ctx.lineWidth = 2.5;
+      if (!hasN) {
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+        ctx.fillRect(px, py, TILE, 8);
+        ctx.beginPath(); ctx.moveTo(px, py + 1); ctx.lineTo(px + TILE, py + 1); ctx.stroke();
+      }
+      if (!hasS) {
+        // Darker brick lip on south face for crisp 3D depth
+        ctx.fillStyle = 'rgba(38, 18, 10, 0.42)';
+        ctx.fillRect(px, py + TILE - 7, TILE, 7);
+        ctx.beginPath(); ctx.moveTo(px, py + TILE - 1); ctx.lineTo(px + TILE, py + TILE - 1); ctx.stroke();
+      }
+      if (!hasW) {
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.48)';
+        ctx.fillRect(px, py, 5, TILE);
+        ctx.beginPath(); ctx.moveTo(px + 1, py); ctx.lineTo(px + 1, py + TILE); ctx.stroke();
+      }
+      if (!hasE) {
+        ctx.fillStyle = 'rgba(38, 18, 10, 0.30)';
+        ctx.fillRect(px + TILE - 5, py, 5, TILE);
+        ctx.beginPath(); ctx.moveTo(px + TILE - 1, py); ctx.lineTo(px + TILE - 1, py + TILE); ctx.stroke();
+      }
+    }
+
+    drawHouseChimney(ctx, s, imgs) {
+      const gx = s.goal.gx * TILE;
+      const gy = s.goal.gy * TILE;
+      const cx = gx + TILE / 2;
+      const cy = gy + TILE / 2;
+
+      ctx.save();
+      // Soft drop shadow underneath the watercolor house roof
+      ctx.fillStyle = 'rgba(8, 12, 22, 0.42)';
+      ctx.beginPath();
+      ctx.roundRect(gx - 12, gy - 6, TILE + 28, TILE + 22, 12);
+      ctx.fill();
+
+      // Hand-painted watercolor house roof sprite beneath the chimney!
+      if (imgs.house && imgs.house.complete && imgs.house.naturalWidth > 0) {
+        ctx.drawImage(imgs.house, gx - 20, gy - 18, TILE + 40, TILE + 36);
+      }
+
+      // Extra inviting hearth glow when unlocked
+      if (s.goal.open) {
+        const glow = ctx.createRadialGradient(cx, cy, 8, cx, cy, 68);
+        glow.addColorStop(0, 'rgba(251, 191, 36, 0.65)');
+        glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(gx - 38, gy - 38, TILE + 76, TILE + 76);
+      }
+
+      // Chimney sprite centered right on the house gable
+      ctx.drawImage(s.goal.open ? imgs.chimneyOpen : imgs.chimneyClosed, gx + 8, gy + 6, TILE - 16, TILE - 16);
+
+      // Rising warm smoke puffs when open
+      for (const sm of s.chimneySmoke) {
+        ctx.globalAlpha = Math.max(0, (sm.life / sm.maxLife) * 0.55);
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    render() {
+      this.setupHiDpi();
+      const ctx = this.ctx;
+      const s = this.state;
+      const imgs = window.LSX.images;
+      if (!s) return;
+
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.clearRect(0, 0, W, H);
+
+      // 1. Floor tiles (RICH DARK SLATE ROOF so white snowstorm & colorful sprites POP!)
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          const ft = s.floor[y][x];
+          const px = x * TILE;
+          const py = y * TILE;
+          if (ft === 'hole') {
+            ctx.fillStyle = '#090e1a';
+            ctx.fillRect(px, py, TILE, TILE);
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(px + 2, py + 2, TILE - 4, TILE - 4);
+          } else if (ft === 'ice') {
+            ctx.drawImage(imgs.tileIce, px, py, TILE, TILE);
+          } else if (ft === 'cracked') {
+            ctx.drawImage(imgs.tileCracked, px, py, TILE, TILE);
+          } else {
+            const tile = imgs.tileRoofDark || imgs.tileSnow;
+            ctx.drawImage(tile, px, py, TILE, TILE);
+          }
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(px, py, TILE, TILE);
+        }
+      }
+
+      // Tap-to-walk destination ring
+      if (this.tapMarker) {
+        const mx = this.tapMarker.gx * TILE + TILE / 2;
+        const my = this.tapMarker.gy * TILE + TILE / 2;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, this.tapMarker.ttl * 1.5);
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(mx, my, 16 + (0.7 - this.tapMarker.ttl) * 14, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 2. Autotiled continuous brick walls (pines sit on dark roof underneath)
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          if (s.walls.has(`${x},${y}`) && !s.pines.some((p) => p.gx === x && p.gy === y)) {
+            this.drawWallAutotile(ctx, x, y, imgs, s.walls);
+          }
+        }
+      }
+
+      // 3. Switches
+      for (const sw of s.switchesRed) {
+        ctx.drawImage(imgs.switchRed, sw.gx * TILE + 6, sw.gy * TILE + 6, TILE - 12, TILE - 12);
+        if (sw.pressed) {
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.arc(sw.gx * TILE + TILE / 2, sw.gy * TILE + TILE / 2, 23, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      for (const sw of s.switchesBlue) {
+        ctx.drawImage(imgs.switchBlue, sw.gx * TILE + 6, sw.gy * TILE + 6, TILE - 12, TILE - 12);
+        if (sw.pressed) {
+          ctx.strokeStyle = '#7dd3fc';
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.arc(sw.gx * TILE + TILE / 2, sw.gy * TILE + TILE / 2, 23, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // 4. Doors
+      for (const d of s.doors) {
+        this.drawCandyDoor(ctx, d);
+      }
+
+      // 5. Chimney sitting on a cozy little gable house rooftop!
+      this.drawHouseChimney(ctx, s, imgs);
+
+      // 6. Pickups (Gingerbread & Glühwein with gentle bobbing)
+      const bob = Math.sin(s.time * 4) * 2.5;
+      for (const p of s.pickups) {
+        const px = p.gx * TILE + 10;
+        const py = p.gy * TILE + 10 + bob;
+        ctx.drawImage(p.kind === 'cookie' ? imgs.gingerbread : imgs.gluhwein, px, py, TILE - 20, TILE - 20);
+      }
+
+      // 7. Key
+      if (s.key.present) {
+        const kx = s.key.gx * TILE + 8;
+        const ky = s.key.gy * TILE + 8 + bob;
+        ctx.save();
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
+        ctx.beginPath();
+        ctx.arc(kx + (TILE - 16) / 2, ky + (TILE - 16) / 2, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.drawImage(imgs.key, kx, ky, TILE - 16, TILE - 16);
+        ctx.restore();
+      }
+
+      // 8. Pushable Gifts
+      for (const g of s.gifts) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(30, 25, 40, 0.22)';
+        ctx.fillRect(g.x + 8, g.y + 10, TILE - 12, TILE - 12);
+        ctx.drawImage(imgs.gift, g.x + 4, g.y + 4, TILE - 8, TILE - 8);
+        if (g.onRed || g.onBlue) {
+          ctx.strokeStyle = g.onRed ? '#ef4444' : '#38bdf8';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(g.x + 5, g.y + 5, TILE - 10, TILE - 10);
+        }
+        ctx.restore();
+      }
+
+      // 9. Fairy-light Lasers
+      for (const lz of s.lasers) {
+        this.drawFairyLaser(ctx, lz, s.time);
+      }
+
+      // 10. Patrolling Watchdogs + warm sight cone 1 tile ahead
+      for (const dog of s.dogs) {
+        const dcx = dog.x + TILE / 2;
+        const dcy = dog.y + TILE / 2;
+        const angle = dog.axis === 'h' ? (dog.dir > 0 ? 0 : Math.PI) : (dog.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+
+        // Sight cone 1 tile ahead (if not blocked by wall/gift)
+        const sx = dog.gx + (dog.axis === 'h' ? dog.dir : 0);
+        const sy = dog.gy + (dog.axis === 'v' ? dog.dir : 0);
+        if (!this.isTileBlockedForGift(sx, sy, -1)) {
+          ctx.save();
+          ctx.translate(dcx, dcy);
+          ctx.rotate(angle);
+          const cone = ctx.createLinearGradient(12, 0, TILE + 26, 0);
+          cone.addColorStop(0, 'rgba(251, 146, 60, 0.42)');
+          cone.addColorStop(1, 'rgba(251, 146, 60, 0.05)');
+          ctx.fillStyle = cone;
+          ctx.beginPath();
+          ctx.moveTo(10, 0);
+          ctx.lineTo(TILE + 24, -26);
+          ctx.lineTo(TILE + 24, 26);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Animated watchdog: continuous gait bobbing + wagging tail!
+        const waddle = Math.sin(dog.phase * 1.4) * 0.11;
+        const hop = Math.abs(Math.sin(dog.phase * 1.4)) * 2.5;
+        const wag = Math.sin(dog.phase * 2.8) * 6;
+        ctx.save();
+        ctx.translate(dcx, dcy - hop);
+        ctx.rotate(angle + waddle);
+        // Wagging fluffy tail behind the dog
+        ctx.strokeStyle = '#6b4226';
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-18, 0);
+        ctx.quadraticCurveTo(-26, wag * 0.6, -30, wag);
+        ctx.stroke();
+        ctx.drawImage(imgs.watchdog, -26, -26, 52, 52);
+        ctx.restore();
+      }
+
+      // 11. Santa Sanchez + Warm Lantern Glow!
+      const p = s.player;
+      if (p.scale > 0.02) {
+        const pcx = p.x + TILE / 2;
+        const pcy = p.y + TILE / 2;
+
+        // Warm golden storybook lantern halo around Santa (pops beautifully on dark slate roof!)
+        const halo = ctx.createRadialGradient(pcx, pcy, 6, pcx, pcy, 128);
+        halo.addColorStop(0, 'rgba(255, 224, 130, 0.50)');
+        halo.addColorStop(0.5, 'rgba(251, 191, 36, 0.18)');
+        halo.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(pcx - 130, pcy - 130, 260, 260);
+
+        const seq = ['santa0', 'santa1', 'santa0', 'santa2'];
+        const sp = imgs[seq[s.walkFrame % 4]] || imgs.santa0;
+        ctx.save();
+        ctx.translate(pcx, pcy);
+        ctx.rotate(p.angle);
+        ctx.scale(p.scale, p.scale);
+        ctx.drawImage(sp, -34, -34, 68, 68);
+        ctx.restore();
+      }
+
+      // 12. Overhanging Frosted Pine Trees (drawn over Santa!)
+      for (const pine of s.pines) {
+        ctx.drawImage(imgs.pine, pine.gx * TILE - 16, pine.gy * TILE - 16, TILE + 32, TILE + 32);
+      }
+
+      // 13. Action particles
+      for (const pt of this.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 13.5. Painterly Watercolor Snowstorm BELOW the darkness layer so flakes shine ONLY in Santa's & watchdog's light!
+      const nowPerf = performance.now();
+      if (nowPerf - this.lastSnowCheck > 300) {
+        this.snowOnCache = window.LSX.storage.get().snow;
+        this.lastSnowCheck = nowPerf;
+      }
+      if (this.snowOnCache && this.snow) {
+        this.snow.draw(ctx);
+      }
+
+      // 14. Dynamic Darkness Mask with punched-out light pools for Santa, watchdog lanterns & open chimney!
+      const lctx = this.lightCtx;
+      lctx.save();
+      lctx.globalCompositeOperation = 'source-over';
+      lctx.clearRect(0, 0, W, H);
+      lctx.fillStyle = 'rgba(5, 9, 20, 0.58)';
+      lctx.fillRect(0, 0, W, H);
+
+      lctx.globalCompositeOperation = 'destination-out';
+
+      // Santa's warm lantern circle
+      if (p.scale > 0.02) {
+        const pcx = p.x + TILE / 2;
+        const pcy = p.y + TILE / 2;
+        const sg = lctx.createRadialGradient(pcx, pcy, 52, pcx, pcy, 238);
+        sg.addColorStop(0, 'rgba(0,0,0,1)');
+        sg.addColorStop(0.55, 'rgba(0,0,0,0.68)');
+        sg.addColorStop(1, 'rgba(0,0,0,0)');
+        lctx.fillStyle = sg;
+        lctx.beginPath();
+        lctx.arc(pcx, pcy, 238, 0, Math.PI * 2);
+        lctx.fill();
+      }
+
+      // Watchdog's light pool + forward sight cone
+      for (const dog of s.dogs) {
+        const dcx = dog.x + TILE / 2;
+        const dcy = dog.y + TILE / 2;
+        const angle = dog.axis === 'h' ? (dog.dir > 0 ? 0 : Math.PI) : (dog.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+
+        const dg = lctx.createRadialGradient(dcx, dcy, 16, dcx, dcy, 96);
+        dg.addColorStop(0, 'rgba(0,0,0,0.95)');
+        dg.addColorStop(1, 'rgba(0,0,0,0)');
+        lctx.fillStyle = dg;
+        lctx.beginPath();
+        lctx.arc(dcx, dcy, 96, 0, Math.PI * 2);
+        lctx.fill();
+
+        const sx = dog.gx + (dog.axis === 'h' ? dog.dir : 0);
+        const sy = dog.gy + (dog.axis === 'v' ? dog.dir : 0);
+        if (!this.isTileBlockedForGift(sx, sy, -1)) {
+          lctx.save();
+          lctx.translate(dcx, dcy);
+          lctx.rotate(angle);
+          const cg = lctx.createLinearGradient(0, 0, TILE + 70, 0);
+          cg.addColorStop(0, 'rgba(0,0,0,1)');
+          cg.addColorStop(0.7, 'rgba(0,0,0,0.8)');
+          cg.addColorStop(1, 'rgba(0,0,0,0)');
+          lctx.fillStyle = cg;
+          lctx.beginPath();
+          lctx.moveTo(0, -14);
+          lctx.lineTo(TILE + 70, -48);
+          lctx.lineTo(TILE + 70, 48);
+          lctx.lineTo(0, 14);
+          lctx.closePath();
+          lctx.fill();
+          lctx.restore();
+        }
+      }
+
+      // Open chimney gentle warm hearth pool
+      if (s.goal.open) {
+        const gcx = s.goal.gx * TILE + TILE / 2;
+        const gcy = s.goal.gy * TILE + TILE / 2;
+        const hg = lctx.createRadialGradient(gcx, gcy, 18, gcx, gcy, 128);
+        hg.addColorStop(0, 'rgba(0,0,0,0.95)');
+        hg.addColorStop(1, 'rgba(0,0,0,0)');
+        lctx.fillStyle = hg;
+        lctx.beginPath();
+        lctx.arc(gcx, gcy, 128, 0, Math.PI * 2);
+        lctx.fill();
+      }
+      lctx.restore();
+
+      ctx.drawImage(this.lightCanvas, 0, 0, W, H);
+
+      // Cozy twilight storybook edge vignette
+      const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, W * 0.65);
+      vig.addColorStop(0, 'rgba(15, 23, 42, 0)');
+      vig.addColorStop(1, s.drunk ? 'rgba(153, 27, 27, 0.34)' : 'rgba(15, 23, 42, 0.32)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, W, H);
+
+      // Caught banner
+      if (s.deadReason) {
+        const lang = window.LSX.storage.get().lang;
+        const msg = window.LSX.t(lang, s.deadReason === 'dog' ? 'hud.caughtDog' : 'hud.caughtLaser');
+        ctx.save();
+        ctx.font = 'bold 54px Almendra, Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = '#1e1b2e';
+        ctx.strokeText(msg, W / 2, H / 2 + 12);
+        ctx.fillStyle = '#fca5a5';
+        ctx.fillText(msg, W / 2, H / 2 + 12);
+        ctx.restore();
+      }
+    }
+  }
+
+  window.LSX.TILE = TILE;
+  window.LSX.W = W;
+  window.LSX.H = H;
+  window.LSX.ChristmasEngine = ChristmasEngine;
+})();
