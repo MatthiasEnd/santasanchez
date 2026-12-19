@@ -36,7 +36,7 @@ window.LSX = window.LSX || {};
   let noiseBuffer = null;
   let stepToggle = false;
   let audioUnlocked = false;
-  let resumePending = false;
+  let resumePending = 0;
 
   function setPlaybackSession() {
     try {
@@ -98,14 +98,23 @@ window.LSX = window.LSX || {};
   }
 
   function safeResume(ctx) {
-    if (!ctx || ctx.state === 'running' || resumePending) return;
-    resumePending = true;
-    ctx.resume()
-      .then(() => {
-        if (window.LSX.music && window.LSX.music.onResumed) window.LSX.music.onResumed();
-      })
-      .catch(() => {})
-      .finally(() => { resumePending = false; });
+    if (!ctx || ctx.state === 'running') return;
+    // Never let a stale pending resume block a fresh user gesture for more than 400ms
+    if (resumePending && (Date.now() - resumePending) < 400) return;
+    resumePending = Date.now();
+    try {
+      const p = ctx.resume();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          resumePending = 0;
+          if (window.LSX.music && window.LSX.music.onResumed) window.LSX.music.onResumed();
+        }).catch(() => { resumePending = 0; });
+      } else {
+        resumePending = 0;
+      }
+    } catch (_) {
+      resumePending = 0;
+    }
   }
 
   function unlockAudio() {

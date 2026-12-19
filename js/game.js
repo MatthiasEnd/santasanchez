@@ -1327,16 +1327,38 @@ window.LSX = window.LSX || {};
         ctx.restore();
       }
 
-      // 8. Pushable Gifts
+      // 8. Pushable Gifts (soft painterly glow underneath when parked on a switch - no harsh square border!)
       for (const g of s.gifts) {
         ctx.save();
+        if (g.onRed || g.onBlue) {
+          const gcx = g.x + TILE / 2;
+          const gcy = g.y + TILE / 2;
+          const pulse = 0.86 + Math.sin(s.time * 4.2) * 0.14;
+          const glow = ctx.createRadialGradient(gcx, gcy, 12, gcx, gcy, 38 * pulse);
+          if (g.onRed) {
+            glow.addColorStop(0, 'rgba(255, 214, 153, 0.75)');
+            glow.addColorStop(0.55, 'rgba(232, 93, 74, 0.42)');
+            glow.addColorStop(1, 'rgba(232, 93, 74, 0)');
+          } else {
+            glow.addColorStop(0, 'rgba(219, 244, 255, 0.75)');
+            glow.addColorStop(0.55, 'rgba(72, 168, 232, 0.42)');
+            glow.addColorStop(1, 'rgba(72, 168, 232, 0)');
+          }
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(gcx, gcy, 38 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.fillStyle = 'rgba(30, 25, 40, 0.22)';
         ctx.fillRect(g.x + 8, g.y + 10, TILE - 12, TILE - 12);
         ctx.drawImage(imgs.gift, g.x + 4, g.y + 4, TILE - 8, TILE - 8);
         if (g.onRed || g.onBlue) {
-          ctx.strokeStyle = g.onRed ? '#ef4444' : '#38bdf8';
-          ctx.lineWidth = 3;
-          ctx.strokeRect(g.x + 5, g.y + 5, TILE - 10, TILE - 10);
+          // Delicate soft antique gold rim tucked neatly around the box
+          ctx.strokeStyle = g.onRed ? 'rgba(255, 226, 156, 0.65)' : 'rgba(186, 230, 253, 0.72)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(g.x + 5, g.y + 5, TILE - 10, TILE - 10, 6);
+          ctx.stroke();
         }
         ctx.restore();
       }
