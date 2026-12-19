@@ -10,13 +10,26 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-html, body {
+html {
   width: 100%;
   height: 100%;
+  background: #111a2d;
+  overflow: hidden;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
   background: radial-gradient(circle at 50% 25%, #233352 0%, #111a2d 100%);
+  background-color: #111a2d;
   color: #241c18;
   font-family: var(--font-body);
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 #app {
@@ -1284,6 +1297,39 @@ html, body {
 @media (orientation: portrait) and (max-width: 680px) {
   .rotate-overlay {
     display: flex;
+  }
+}
+
+/* Full-bleed edge-to-edge on tablets & touch devices too (iPad Pro 11", etc.) — keeps walnut HUD bar on tall screens! */
+@media (hover: none) and (pointer: coarse), (display-mode: standalone) {
+  #app {
+    padding: 0;
+    gap: 0;
+  }
+  #stage {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .top-bar {
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+  }
+  .game-top-bar {
+    top: max(10px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+  }
+  .screen-header {
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+  .hud-bar {
+    bottom: max(0px, env(safe-area-inset-bottom));
   }
 }
 
