@@ -1294,7 +1294,7 @@ body {
   color: #fde68a;
 }
 
-@media (orientation: portrait) and (max-width: 680px) {
+@media (orientation: portrait) and (max-width: 680px), (orientation: portrait) and (hover: none) and (pointer: coarse) {
   .rotate-overlay {
     display: flex;
   }

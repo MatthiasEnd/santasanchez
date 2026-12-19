@@ -27,8 +27,10 @@
     onWin(info) { lastWinInfo = info; showWinModal(info); },
   });
 
+  const PORTRAIT_BLOCK_MQ = '(orientation: portrait) and (max-width: 680px), (orientation: portrait) and (hover: none) and (pointer: coarse)';
+
   function isOverlayPaused() {
-    const portraitMq = window.matchMedia('(orientation: portrait) and (max-width: 680px)');
+    const portraitMq = window.matchMedia(PORTRAIT_BLOCK_MQ);
     return (
       portraitMq.matches ||
       !pauseModal.classList.contains('hidden') ||
@@ -510,8 +512,8 @@
   canvas.addEventListener('pointerup', finishPointer);
   canvas.addEventListener('pointercancel', () => finishPointer(null));
 
-  // Auto-pause in phone portrait mode
-  const portraitMq = window.matchMedia('(orientation: portrait) and (max-width: 680px)');
+  // Auto-pause in phone/tablet portrait mode
+  const portraitMq = window.matchMedia(PORTRAIT_BLOCK_MQ);
   if (portraitMq.addEventListener) portraitMq.addEventListener('change', syncPauseState);
   window.addEventListener('resize', syncPauseState);
   window.addEventListener('orientationchange', syncPauseState);

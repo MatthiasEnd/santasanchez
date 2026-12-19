@@ -18,7 +18,7 @@ window.LSX.I18N = {
       settings: 'Einstellungen',
       close: 'Schließen',
       langLabel: 'Sprache',
-      rotateTitle: 'Bitte drehe dein Handy',
+      rotateTitle: 'Bitte drehe dein Gerät',
       rotateBody: 'Santa Sanchez spielt sich im Querformat. Drehe dein Gerät seitlich.',
     },
     levels: {
@@ -104,7 +104,7 @@ window.LSX.I18N = {
       settings: 'Settings',
       close: 'Close',
       langLabel: 'Language',
-      rotateTitle: 'Please rotate your phone',
+      rotateTitle: 'Please rotate your device',
       rotateBody: 'Santa Sanchez is played in landscape. Turn your device sideways.',
     },
     levels: {
