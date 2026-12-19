@@ -645,16 +645,9 @@
   }
   requestAnimationFrame(animateMenuSnow);
 
-  // Start/resume Deck the Halls (menu) / Greensleeves (game) on any user gesture (iOS Safari & Chrome safe)
-  const ensureMusicOnGesture = () => {
-    if (LSX.storage.get().sound) {
-      LSX.unlockAudio();
-      if (LSX.music) LSX.music.start(activeScreen === 'game' ? 'game' : 'menu');
-    }
-  };
-  ['pointerdown', 'click', 'keydown', 'touchend'].forEach((ev) =>
-    window.addEventListener(ev, ensureMusicOnGesture, { passive: true })
-  );
+  // Always start muted on every fresh app launch; only the explicit Sound/Unmute button turns audio ON
+  LSX.storage.set({ sound: false });
+  if (LSX.music) LSX.music.stop();
 
   LSX.loadAssets().then(() => applyTranslations());
   applyTranslations();
