@@ -127,9 +127,24 @@ window.LSX = window.LSX || {};
       c.width = src.naturalWidth;
       c.height = src.naturalHeight;
       const cx = c.getContext('2d');
-      cx.filter = 'hue-rotate(210deg) saturate(1.18)';
       cx.drawImage(src, 0, 0);
-      cx.filter = 'none';
+      // Pure pixel swap so blue gates work on iOS/iPadOS Safari (where ctx.filter is ignored!)
+      const img = cx.getImageData(0, 0, c.width, c.height);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] === 0) continue;
+        const r = d[i];
+        const g = d[i + 1];
+        const b = d[i + 2];
+        // Tint reddish candy stripes cleanly to frosty blue while preserving white stripes & ink shading
+        const redness = r - Math.max(g, b);
+        if (redness > 14) {
+          d[i] = Math.round(b * 0.78);
+          d[i + 1] = Math.round(Math.min(255, g * 1.08 + redness * 0.35));
+          d[i + 2] = Math.round(Math.min(255, r * 1.02 + 18));
+        }
+      }
+      cx.putImageData(img, 0, 0);
       this.blueCandyCanvas = c;
       return c;
     }
