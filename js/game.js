@@ -1277,10 +1277,10 @@ window.LSX = window.LSX || {};
         ctx.restore();
       }
 
-      // 2. Autotiled continuous brick walls (pines sit on dark roof underneath)
+      // 2. Autotiled continuous brick walls (drawn under pines too so wall edges never break!)
       for (let y = 0; y < ROWS; y++) {
         for (let x = 0; x < COLS; x++) {
-          if (s.walls.has(`${x},${y}`) && !s.pines.some((p) => p.gx === x && p.gy === y)) {
+          if (s.walls.has(`${x},${y}`)) {
             this.drawWallAutotile(ctx, x, y, imgs, s.walls);
           }
         }
