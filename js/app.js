@@ -474,9 +474,10 @@
       swipeHeld = null;
     } else if (ptrStart && !didSwipe && e && e.type === 'pointerup') {
       const rect = canvas.getBoundingClientRect();
-      const cx = ((e.clientX - rect.left) / rect.width) * LSX.W;
-      const cy = ((e.clientY - rect.top) / rect.height) * LSX.H;
-      engine.handleTap(cx, cy);
+      const normX = (e.clientX - rect.left) / rect.width;
+      const normY = (e.clientY - rect.top) / rect.height;
+      const pt = engine.screenToWorld(normX, normY);
+      engine.handleTap(pt.x, pt.y);
     }
     ptrStart = null;
     didSwipe = false;

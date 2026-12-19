@@ -53,7 +53,73 @@ window.LSX = window.LSX || {};
       this.lastSnowCheck = 0;
       this.particles = [];
       this.dpr = 1;
+      this.camZoom = 1;
+      this.camX = 0;
+      this.camY = 0;
+      this.cachedRectW = W;
+      this.cachedRectH = H;
+      this.lastRectCheck = 0;
       this.setupHiDpi();
+    }
+
+    getTargetZoom() {
+      const now = performance.now();
+      if (now - this.lastRectCheck > 250) {
+        const rect = this.canvas.getBoundingClientRect();
+        if (rect.width > 10 && rect.height > 10) {
+          this.cachedRectW = rect.width;
+          this.cachedRectH = rect.height;
+        }
+        this.lastRectCheck = now;
+      }
+      const w = this.cachedRectW;
+      const h = this.cachedRectH;
+      // Full 14x9 overview on desktop & larger tablets
+      if (w >= 820 && h >= 480) return 1;
+      // Smoothly zoom in on small phones so each tile stays comfortably tappable (~66 CSS px)
+      const baseTilePx = w / COLS;
+      const idealZoom = 66 / Math.max(20, baseTilePx);
+      return Math.max(1, Math.min(1.65, idealZoom));
+    }
+
+    snapCamera() {
+      const s = this.state;
+      if (!s) return;
+      this.lastRectCheck = 0;
+      this.camZoom = this.getTargetZoom();
+      const viewW = W / this.camZoom;
+      const viewH = H / this.camZoom;
+      const pcx = s.player.x + TILE / 2;
+      const pcy = s.player.y + TILE / 2;
+      this.camX = Math.max(0, Math.min(W - viewW, pcx - viewW / 2));
+      this.camY = Math.max(0, Math.min(H - viewH, pcy - viewH / 2));
+    }
+
+    updateCamera(dtSec) {
+      const s = this.state;
+      if (!s) return;
+      const targetZoom = this.getTargetZoom();
+      const zAlpha = 1 - Math.exp(-7 * dtSec);
+      this.camZoom += (targetZoom - this.camZoom) * zAlpha;
+      if (Math.abs(targetZoom - this.camZoom) < 0.002) this.camZoom = targetZoom;
+
+      const viewW = W / this.camZoom;
+      const viewH = H / this.camZoom;
+      const pcx = s.player.x + TILE / 2;
+      const pcy = s.player.y + TILE / 2;
+      const targetX = Math.max(0, Math.min(W - viewW, pcx - viewW / 2));
+      const targetY = Math.max(0, Math.min(H - viewH, pcy - viewH / 2));
+      const cAlpha = 1 - Math.exp(-9 * dtSec);
+      this.camX += (targetX - this.camX) * cAlpha;
+      this.camY += (targetY - this.camY) * cAlpha;
+    }
+
+    screenToWorld(normX, normY) {
+      const z = this.camZoom || 1;
+      return {
+        x: this.camX + normX * (W / z),
+        y: this.camY + normY * (H / z),
+      };
     }
 
     getBlueCandyCanvas() {
@@ -231,6 +297,7 @@ window.LSX = window.LSX || {};
       };
 
       this.updateSwitchesAndDoors(true);
+      this.snapCamera();
       this.notifyHud();
       this.render();
     }
@@ -392,6 +459,7 @@ window.LSX = window.LSX || {};
       this.tapMarker = null;
       window.LSX.playSound('undo');
       this.updateSwitchesAndDoors(true);
+      this.snapCamera();
       this.notifyHud();
       this.render();
     }
@@ -777,6 +845,7 @@ window.LSX = window.LSX || {};
       }
 
       // Animate player (and pushed gift)
+      this.updateCamera(dtSec);
       if (s.moveAnim) {
         const a = s.moveAnim;
         a.elapsed += dt;
@@ -1120,6 +1189,14 @@ window.LSX = window.LSX || {};
       ctx.imageSmoothingQuality = 'high';
       ctx.clearRect(0, 0, W, H);
 
+      // Apply smooth mobile auto-zoom camera transform
+      const z = this.camZoom || 1;
+      ctx.save();
+      if (z > 1.001) {
+        ctx.scale(z, z);
+        ctx.translate(-this.camX, -this.camY);
+      }
+
       // 1. Floor tiles (RICH DARK SLATE ROOF so white snowstorm & colorful sprites POP!)
       for (let y = 0; y < ROWS; y++) {
         for (let x = 0; x < COLS; x++) {
@@ -1401,6 +1478,7 @@ window.LSX = window.LSX || {};
       lctx.restore();
 
       ctx.drawImage(this.lightCanvas, 0, 0, W, H);
+      ctx.restore(); // Exit camera transform so vignette & banners frame the screen cleanly
 
       // Cozy twilight storybook edge vignette
       const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, W * 0.65);
