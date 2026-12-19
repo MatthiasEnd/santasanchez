@@ -622,9 +622,8 @@ window.LSX = window.LSX || {};
         }
       }
 
-      // Update drunk state
-      if (s.gluhwein >= 4) s.drunk = true;
-      else if (s.gluhwein <= 1) s.drunk = false;
+      // Update drunk state (steps down immediately on every gingerbread!)
+      s.drunk = s.gluhwein >= 4;
 
       // Key pickup
       if (s.key.present && s.key.gx === s.player.gx && s.key.gy === s.player.gy) {
@@ -1232,8 +1231,8 @@ window.LSX = window.LSX || {};
       ctx.imageSmoothingQuality = 'high';
       ctx.clearRect(0, 0, cw, ch);
 
-      // Progressive mulled-wine tipsy intensity (0 = sober, 1 = full 4-mug dizzy!)
-      const tipsy = s.drunk ? 1 : Math.min(0.85, (s.gluhwein || 0) / 4);
+      // Progressive mulled-wine tipsy intensity (exact 1:1 step with s.gluhwein: 0/4 .. 4/4)
+      const tipsy = Math.max(0, Math.min(1, (s.gluhwein || 0) / 4));
       const tSec = performance.now() / 1000;
 
       // Apply exact full-bleed "cover" camera transform (+ gentle dizzy sway when tipsy!)

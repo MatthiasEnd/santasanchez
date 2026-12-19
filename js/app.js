@@ -127,7 +127,7 @@
     badge.textContent = t('hud.drunkAlert');
     badge.classList.toggle('hidden', !s.drunk);
     if (LSX.music && LSX.music.setTipsy) {
-      LSX.music.setTipsy(s.drunk ? 1 : Math.min(0.85, (s.gluhwein || 0) / 4));
+      LSX.music.setTipsy(Math.max(0, Math.min(1, (s.gluhwein || 0) / 4)));
     }
   }
 
