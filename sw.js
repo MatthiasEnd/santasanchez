@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lucky-sanchez-xmas-v40';
+const CACHE_NAME = 'lucky-sanchez-xmas-v41';
 const PRECACHE = [
   './',
   './index.html',

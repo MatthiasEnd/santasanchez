@@ -33,39 +33,37 @@ body {
 }
 
 #app {
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
-  min-height: 100%;
+  min-height: 100lvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 0;
+  padding: 0;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  padding:
-    max(6px, env(safe-area-inset-top))
-    max(6px, env(safe-area-inset-right))
-    max(6px, env(safe-area-inset-bottom))
-    max(6px, env(safe-area-inset-left));
 }
 
-/* Frameless full-bleed stage — blends seamlessly into the twilight sky with NO hard border! */
+/* Unified full-bleed stage across all devices (phones, tablets, desktop) */
 #stage {
-  position: relative;
+  position: fixed;
+  inset: 0;
   container-type: inline-size;
-  width: min(
-    calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)),
-    calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px) * 1.418),
-    1024px
-  );
-  aspect-ratio: 896 / 632;
+  width: 100%;
+  height: 100%;
+  min-height: 100lvh;
+  max-width: none;
+  aspect-ratio: auto;
   background: transparent;
-  border-radius: 6px;
+  border-radius: 0;
   overflow: hidden;
   border: none;
-  box-shadow: 0 24px 70px rgba(4, 8, 18, 0.72);
+  box-shadow: none;
 }
 
 .screen {
@@ -833,7 +831,7 @@ body {
 }
 
 .mobile-mini-stats {
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 10px;
   background: rgba(20, 18, 22, 0.72);
@@ -843,7 +841,7 @@ body {
   padding: 2px 10px;
   margin-left: 4px;
   font-family: var(--font-display);
-  font-size: 12px;
+  font-size: clamp(12px, 1.35cqw, 14px);
   font-weight: 700;
   backdrop-filter: blur(4px);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
@@ -892,10 +890,10 @@ body {
 
 .level-hint {
   position: absolute;
-  bottom: calc(max(10.6%, 52px) + 14px + env(safe-area-inset-bottom));
+  bottom: max(18px, calc(12px + env(safe-area-inset-bottom)));
   left: 50%;
   transform: translateX(-50%);
-  max-width: 90%;
+  max-width: min(76%, 680px);
   background: rgba(26, 22, 19, 0.92);
   color: #fdf3dc;
   border: 1.5px solid rgba(229, 187, 102, 0.72);
@@ -920,25 +918,70 @@ body {
   text-shadow: 0 2px 5px rgba(40, 10, 10, 0.8);
 }
 
-/* BOTTOM STORYBOOK HUD BAR - floats directly over the game canvas (zero solid background!) */
+/* UNIFIED CORNER-CLUSTER HUD (all devices: phones, tablets, desktop) */
 .hud-bar {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
   z-index: 6;
-  height: 10.6%;
-  min-height: 52px;
-  background: transparent url("../assets/ui/hud_bar.png") center / 100% 100% no-repeat;
-  border-top: none;
+  height: auto;
+  min-height: 0;
+  background: none;
+  border: none;
   box-shadow: none;
+  filter: none;
+  pointer-events: none;
   color: #fdf3dc;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  padding: 2px clamp(30px, 4.8cqw, 48px) 7px;
+  padding: 0;
   gap: 10px;
-  filter: drop-shadow(0 -4px 14px rgba(4, 8, 18, 0.65));
+}
+
+.hud-bar #hud-moves,
+.hud-bar .hud-cookies,
+.hud-bar #hud-gluhwein-label,
+.hud-bar #btn-hud-undo-label {
+  display: none;
+}
+
+.hud-bar .gluhwein-wrap {
+  background: rgba(20, 18, 22, 0.72);
+  border: 1px solid rgba(229, 187, 102, 0.55);
+  border-radius: 999px;
+  padding: 4px 12px 4px 8px;
+  backdrop-filter: blur(4px);
+  pointer-events: auto;
+}
+
+.hud-bar .gluhwein-wrap.gluh-empty {
+  display: none;
+}
+
+.hud-bar .undo-pill {
+  pointer-events: auto;
+  margin-left: auto;
+  width: 50px;
+  height: 50px;
+  min-height: 50px;
+  padding: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff8e8 0%, #ead6b0 72%, #d4b882 100%);
+  border: 2.5px solid #c39a4b;
+  color: #5c2620;
+  box-shadow: inset 0 0 0 2px rgba(122, 74, 30, 0.28), 0 4px 12px rgba(4, 8, 18, 0.65);
+  filter: none;
+}
+
+.hud-bar .undo-pill svg {
+  width: 22px;
+  height: 22px;
+}
+
+.hud-bar .undo-pill:disabled {
+  opacity: 0.42;
 }
 
 .hud-stats {
@@ -1300,132 +1343,8 @@ body {
   }
 }
 
-/* Full-bleed edge-to-edge on tablets & touch devices too (iPad Pro 11", etc.) — keeps walnut HUD bar on tall screens! */
-@media (hover: none) and (pointer: coarse), (display-mode: standalone), (display-mode: fullscreen) {
-  #app {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    min-height: 100lvh;
-    padding: 0;
-    gap: 0;
-  }
-  #stage {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    min-height: 100lvh;
-    max-width: none;
-    aspect-ratio: auto;
-    border-radius: 0;
-    box-shadow: none;
-  }
-  .top-bar {
-    top: max(12px, env(safe-area-inset-top));
-    right: max(12px, env(safe-area-inset-right));
-  }
-  .game-top-bar {
-    top: max(10px, env(safe-area-inset-top));
-    left: max(12px, env(safe-area-inset-left));
-    right: max(12px, env(safe-area-inset-right));
-  }
-  .screen-header {
-    padding-top: max(10px, env(safe-area-inset-top));
-    padding-left: max(14px, env(safe-area-inset-left));
-    padding-right: max(14px, env(safe-area-inset-right));
-  }
-  .hud-bar {
-    bottom: max(0px, env(safe-area-inset-bottom));
-  }
-}
-
+/* Compact spacing tweaks for short landscape phone viewports */
 @media (orientation: landscape) and (max-height: 540px) {
-  #app {
-    position: fixed;
-    inset: 0;
-    gap: 0;
-    padding: 0;
-  }
-  #stage {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    aspect-ratio: auto;
-    border-radius: 0;
-    box-shadow: none;
-  }
-  .top-bar {
-    right: max(12px, env(safe-area-inset-right));
-    top: max(10px, env(safe-area-inset-top));
-  }
-  .game-top-bar {
-    left: max(10px, env(safe-area-inset-left));
-    right: max(10px, env(safe-area-inset-right));
-    top: max(8px, env(safe-area-inset-top));
-  }
-  .hud-bar {
-    background: none;
-    filter: none;
-    box-shadow: none;
-    border: none;
-    height: auto;
-    min-height: 0;
-    pointer-events: none;
-    bottom: max(10px, env(safe-area-inset-bottom));
-    left: max(12px, env(safe-area-inset-left));
-    right: max(12px, env(safe-area-inset-right));
-    padding: 0;
-    align-items: flex-end;
-  }
-  .mobile-mini-stats {
-    display: inline-flex;
-  }
-  .hud-bar #hud-moves,
-  .hud-bar .hud-cookies,
-  .hud-bar #hud-gluhwein-label,
-  .hud-bar #btn-hud-undo-label {
-    display: none;
-  }
-  .hud-bar .gluhwein-wrap {
-    background: rgba(20, 18, 22, 0.72);
-    border: 1px solid rgba(229, 187, 102, 0.55);
-    border-radius: 999px;
-    padding: 3px 10px 3px 6px;
-    backdrop-filter: blur(4px);
-    pointer-events: auto;
-  }
-  .hud-bar .gluhwein-wrap.gluh-empty {
-    display: none;
-  }
-  .hud-bar .undo-pill {
-    pointer-events: auto;
-    margin-left: auto;
-    width: 48px;
-    height: 48px;
-    min-height: 48px;
-    padding: 0;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #fff8e8 0%, #ead6b0 72%, #d4b882 100%);
-    border: 2.5px solid #c39a4b;
-    color: #5c2620;
-    box-shadow: inset 0 0 0 2px rgba(122, 74, 30, 0.28), 0 4px 12px rgba(4, 8, 18, 0.65);
-    filter: none;
-  }
-  .hud-bar .undo-pill svg {
-    width: 22px;
-    height: 22px;
-  }
-  .hud-bar .undo-pill:disabled {
-    opacity: 0.42;
-  }
-  .level-hint {
-    bottom: 18px;
-    max-width: 72%;
-  }
   .menu-hero {
     padding: 20px max(24px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
   }
