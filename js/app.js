@@ -306,16 +306,12 @@
       document.getElementById('rotate-install-android').textContent = t('menu.rotateInstallAndroid');
     }
 
-    // Sound toggle medallion icons (Menu & In-Game)
-    const soundSrc = save.sound ? 'assets/ui/btn_sound_on.png' : 'assets/ui/btn_sound_off.png';
-    const imgMenuSound = document.getElementById('img-menu-sound');
-    const imgGameSound = document.getElementById('img-game-sound');
-    if (imgMenuSound) imgMenuSound.src = soundSrc;
-    if (imgGameSound) imgGameSound.src = soundSrc;
+    // Sound toggle medallion icons (Menu & In-Game) — always reflect real playable audio state!
+    syncSoundUi();
 
     // Settings Modal
     document.getElementById('settings-title').textContent = t('menu.settings');
-    document.getElementById('btn-set-sound').textContent = save.sound ? `🔊  ${t('menu.soundOn')}` : `🔇  ${t('menu.soundOff')}`;
+    document.getElementById('btn-set-sound').textContent = isSoundReallyOn() ? `🔊  ${t('menu.soundOn')}` : `🔇  ${t('menu.soundOff')}`;
     document.getElementById('btn-set-snow').textContent = save.snow ? `❄  ${t('menu.snowOn')}` : `❄  ${t('menu.snowOff')}`;
     document.getElementById('btn-set-lang').textContent = `🌐  ${t('menu.langLabel')}: ${save.lang.toUpperCase()}`;
     document.getElementById('btn-set-instr').textContent = t('menu.instructions');
@@ -373,8 +369,24 @@
   document.getElementById('btn-instr-back').addEventListener('click', () => showScreen(returnFromSub));
   document.getElementById('btn-credits-back').addEventListener('click', () => showScreen(returnFromSub));
 
+  function isSoundReallyOn() {
+    return Boolean(LSX.storage.get().sound && LSX.music && LSX.music.isActive());
+  }
+
+  function syncSoundUi() {
+    const on = isSoundReallyOn();
+    const soundSrc = on ? 'assets/ui/btn_sound_on.png' : 'assets/ui/btn_sound_off.png';
+    const imgMenuSound = document.getElementById('img-menu-sound');
+    const imgGameSound = document.getElementById('img-game-sound');
+    if (imgMenuSound) imgMenuSound.src = soundSrc;
+    if (imgGameSound) imgGameSound.src = soundSrc;
+    const setSoundBtn = document.getElementById('btn-set-sound');
+    if (setSoundBtn) setSoundBtn.textContent = on ? `🔊  ${t('menu.soundOn')}` : `🔇  ${t('menu.soundOff')}`;
+  }
+  window.LSX.onAudioUiSync = syncSoundUi;
+
   function toggleSound() {
-    const next = !LSX.storage.get().sound;
+    const next = !isSoundReallyOn();
     LSX.storage.set({ sound: next });
     if (next) {
       LSX.unlockAudio();
@@ -382,7 +394,7 @@
     } else {
       if (LSX.music) LSX.music.stop();
     }
-    applyTranslations();
+    syncSoundUi();
   }
 
   // Sound medallion buttons (Main Menu & In-Game)

@@ -317,6 +317,14 @@ window.LSX = window.LSX || {};
     out.gain.setTargetAtTime(val, now, 0.14);
   }
 
+  function isActive() {
+    return Boolean(gestureUnlocked && window.LSX.storage.get().sound && currentTrackName);
+  }
+
+  function notifyUi() {
+    if (window.LSX.onAudioUiSync) window.LSX.onAudioUiSync();
+  }
+
   function stop() {
     if (timer) {
       clearInterval(timer);
@@ -324,6 +332,7 @@ window.LSX = window.LSX || {};
     }
     killActiveNodes();
     setTargetGain(0.0001);
+    notifyUi();
   }
 
   function setTrack(name) {
@@ -351,12 +360,14 @@ window.LSX = window.LSX || {};
     if (currentTrackName && window.LSX.storage.get().sound && !document.hidden) {
       if (!timer) timer = setInterval(tick, TICK_MS);
       tick();
+      notifyUi();
     }
   }
 
   function start(trackName) {
     gestureUnlocked = true;
     setTrack(trackName || currentTrackName || 'menu');
+    notifyUi();
   }
 
   function sync() {
@@ -378,5 +389,5 @@ window.LSX = window.LSX || {};
     else sync();
   });
 
-  window.LSX.music = { start, stop, setTrack, sync, onResumed, setTipsy };
+  window.LSX.music = { start, stop, setTrack, sync, onResumed, setTipsy, isActive };
 })();
