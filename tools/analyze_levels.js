@@ -3,7 +3,10 @@
 //  1. Structure: 14x9 sealed outer wall, exact 1 O, 1 S, 1 Z
 //  2. Lasers: wall-to-wall anchoring check for all a/b fairy-light runs
 //  3. Anti-bypass (SEALED): UNSOLVABLE if either red OR blue gates stay locked
-//  4. Logic metrics:
+//  4. Watchdogs (DOG): the level must stay solvable when gifts and Santa can never enter
+//     the tile a dog stands on. A dog may be on any tile it can reach, so BLOCKED is certain,
+//     while OK does not check the exact timing of slipping past the dog.
+//  5. Logic metrics:
 //     - DENS%  = pushes / moves (tight puzzling vs filler walking)
 //     - REG    = YES if optimal solution pushes a gift OFF an already-lit switch (Aha! step)
 //     - DUAL   = YES if total switches > gifts (forces dismantling & reusing gifts)
@@ -144,6 +147,8 @@ function buildEngine(parsed) {
   const goalIdx = goal[1] * COLS + goal[0];
   const startIdx = startP[1] * COLS + startP[0];
   const initGifts = startGifts.map(([x, y]) => y * COLS + x).sort((a, b) => a - b);
+
+  const init = { pIdx: startIdx, gArr: initGifts, holeMask: 0, hasKey: 0 };
 
   function getDoorState(pIdx, gArr, lockColor) {
     let redOn = redSwIdx.length > 0 && lockColor !== 'red';
@@ -307,6 +312,45 @@ function buildEngine(parsed) {
     return { solved: false, limit: false, explored: visited.size };
   }
 
+  // Same search, but watchdogs block gifts & Santa and can get trapped behind gifts
+  function solveWithDogs(dogs, maxStates = 6000000) {
+    const axis = dogs.map(([, , ch]) => (ch === 'V' ? COLS : 1));
+    const visited = new Set();
+    let level = [{ ...init, dogs: dogs.map(([x, y]) => y * COLS + x) }];
+    let moves = 0;
+    while (level.length > 0) {
+      const nextLevel = [];
+      for (let h = 0; h < level.length; h++) { // Grows while dogs wander: patrolling costs no move
+        const s = level[h];
+        const stKey = `${encode(s.pIdx, s.gArr, s.holeMask, s.hasKey)}:${s.dogs.join(',')}`;
+        if (visited.has(stKey)) continue;
+        if (visited.size >= maxStates) return { solved: false, limit: true };
+        visited.add(stKey);
+        if (s.hasKey && s.pIdx === goalIdx) return { solved: true, limit: false, moves };
+
+        const dState = getDoorState(s.pIdx, s.gArr, null);
+        for (let i = 0; i < s.dogs.length; i++) {
+          for (const step of [axis[i], -axis[i]]) {
+            const n = s.dogs[i] + step;
+            if (blocked(n, s.holeMask, dState) || s.gArr.includes(n) || n === s.pIdx) continue;
+            if (n === goalIdx && !s.hasKey) continue;
+            const moved = s.dogs.slice();
+            moved[i] = n;
+            level.push({ ...s, dogs: moved });
+          }
+        }
+        for (let di = 0; di < 4; di++) {
+          const n = stepFrom(s.pIdx, s.gArr, s.holeMask, s.hasKey, di, null, true);
+          if (!n || s.dogs.includes(n.pIdx) || n.gArr.some((g) => s.dogs.includes(g))) continue;
+          nextLevel.push({ pIdx: n.pIdx, gArr: n.gArr, holeMask: n.holeMask, hasKey: n.hasKey, dogs: s.dogs });
+        }
+      }
+      level = nextLevel;
+      moves++;
+    }
+    return { solved: false, limit: false };
+  }
+
   // Measure how deceptive the puzzle is: sample alternative gift pushes along the optimal path
   // and check how many lead directly into a mathematically UNSOLVABLE deadlock!
   function measureTrapRate(pathStates) {
@@ -338,8 +382,9 @@ function buildEngine(parsed) {
   }
 
   return {
-    init: { pIdx: startIdx, gArr: initGifts, holeMask: 0, hasKey: 0 },
+    init,
     solveFrom,
+    solveWithDogs,
     measureTrapRate,
   };
 }
@@ -374,7 +419,7 @@ function main() {
   const levels = loadAllLevels();
   let failed = 0;
 
-  console.log('LVL FILE   NAME                       MOVES PUSH DENS% TRAP%  REG  DUAL LOGIC  TIER        BYPASS    LASER');
+  console.log('LVL FILE   NAME                       MOVES PUSH DENS% TRAP%  REG  DUAL LOGIC  TIER        BYPASS    LASER DOG');
   console.log('-----------------------------------------------------------------------------------------------------------');
   for (let i = 0; i < levels.length; i++) {
     if (onlyIdx && !onlyIdx.includes(i)) continue;
@@ -407,6 +452,13 @@ function main() {
     const lzText = parsed.floatingLasers > 0 ? `FLOAT(${parsed.floatingLasers})` : 'OK   ';
     if (parsed.floatingLasers > 0) failed++;
 
+    let dogText = '-';
+    if (parsed.dogs.length > 0) {
+      const withDogs = eng.solveWithDogs(parsed.dogs);
+      dogText = withDogs.solved ? `OK (${withDogs.moves})` : withDogs.limit ? 'LIMIT' : 'BLOCKED';
+      if (!withDogs.solved) failed++;
+    }
+
     const dualUse = (parsed.swRed.length + parsed.swBlue.length) > parsed.gifts.length;
     const trap = eng.measureTrapRate(res.pathStates);
     const { score, tier, pushDensityPct } = scoreLogic({ res, trap, parsed, dualUse });
@@ -416,14 +468,14 @@ function main() {
       `${String(res.moves).padStart(5)} ${String(res.pushes).padStart(4)} ` +
       `${(pushDensityPct + '%').padStart(5)} ${(trap.trapPct + '%').padStart(5)}  ` +
       `${(res.hasRegression ? 'YES' : 'no ').padEnd(4)} ${(dualUse ? 'YES' : 'no ').padEnd(4)} ` +
-      `${String(score).padStart(3)}   ${tier.padEnd(11)} ${bpText}  ${lzText}`
+      `${String(score).padStart(3)}   ${tier.padEnd(11)} ${bpText}  ${lzText} ${dogText}`
     );
   }
   if (failed > 0) {
     console.log(`\n${failed} issue(s) found.`);
     process.exit(1);
   }
-  console.log('\nALL CHECKED LEVELS PASSED LOGIC, ANTI-BYPASS & LASER VERIFICATION!');
+  console.log('\nALL CHECKED LEVELS PASSED LOGIC, ANTI-BYPASS, LASER & WATCHDOG VERIFICATION!');
 }
 
 main();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lucky-sanchez-xmas-v66';
+const CACHE_NAME = 'lucky-sanchez-xmas-v67';
 
 // Without these the game cannot start offline: install fails if one is missing
 const CORE = [
