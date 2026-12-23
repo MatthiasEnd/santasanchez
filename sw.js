@@ -1,5 +1,7 @@
-const CACHE_NAME = 'lucky-sanchez-xmas-v65';
-const PRECACHE = [
+const CACHE_NAME = 'lucky-sanchez-xmas-v66';
+
+// Without these the game cannot start offline: install fails if one is missing
+const CORE = [
   './',
   './index.html',
   './manifest.json',
@@ -36,13 +38,12 @@ const PRECACHE = [
   './js/snow.js',
   './js/game.js',
   './js/app.js',
+];
+
+// Artwork: a single missing file must never block the whole install
+const ARTWORK = [
   './assets/icons/icon-192.png',
-  './assets/icons/icon-512.png',
-  './assets/icons/icon-maskable-512.png',
-  './assets/icons/apple-touch-icon.png',
   './assets/sprites/santa_0.png',
-  './assets/sprites/santa_1.png',
-  './assets/sprites/santa_2.png',
   './assets/sprites/gift.png',
   './assets/sprites/chimney_closed.png',
   './assets/sprites/chimney_open.png',
@@ -63,7 +64,6 @@ const PRECACHE = [
   './assets/sprites/new_santa_walk/santa_1.png',
   './assets/sprites/new_santa_walk/santa_2.png',
   './assets/sprites/new_santa_walk/santa_3.png',
-  './assets/sprites/tile_snow.png',
   './assets/sprites/tile_roof_dark.png',
   './assets/sprites/tile_brick_wall.png',
   './assets/bg/menu_bg.jpg',
@@ -77,7 +77,6 @@ const PRECACHE = [
   './assets/ui/btn_settings.png',
   './assets/ui/btn_sound_on.png',
   './assets/ui/btn_sound_off.png',
-  './assets/ui/hud_bar.png',
   './assets/ui/gluhwein_bar_frame.png',
   './assets/ui/card_parchment.png',
   './assets/ui/card_parchment_wide.png',
@@ -89,7 +88,14 @@ const PRECACHE = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((c) => Promise.all([
+        c.addAll(CORE),
+        ...ARTWORK.map((url) => c.add(url).catch(() => console.warn('Not cached:', url))),
+      ]))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -108,7 +114,7 @@ self.addEventListener('fetch', (e) => {
   const isCode = e.request.mode === 'navigate' || /\.(html|css|js|json)$/i.test(url.pathname);
   if (isCode) {
     e.respondWith(
-      fetch(e.request, { cache: 'no-store' })
+      fetch(e.request, { cache: 'no-cache' })
         .then((res) => {
           if (res && res.status === 200 && res.type === 'basic') {
             const copy = res.clone();

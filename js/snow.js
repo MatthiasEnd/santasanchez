@@ -77,6 +77,26 @@ window.LSX = window.LSX || {};
     return c;
   }
 
+  // One painted wind wisp, stretched & faded per instance (instead of 6 huge gradient strokes per frame)
+  function makeWispSprite() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 256, 0);
+    g.addColorStop(0, 'rgba(235, 243, 252, 0)');
+    g.addColorStop(0.35, 'rgba(235, 243, 252, 1)');
+    g.addColorStop(0.7, 'rgba(220, 234, 248, 0.7)');
+    g.addColorStop(1, 'rgba(235, 243, 252, 0)');
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 11;
+    ctx.beginPath();
+    ctx.moveTo(0, 32);
+    ctx.bezierCurveTo(84, 13, 169, 51, 256, 26);
+    ctx.stroke();
+    return c;
+  }
+
   let cachedSprites = null;
   function getSprites() {
     if (cachedSprites) return cachedSprites;
@@ -85,6 +105,7 @@ window.LSX = window.LSX || {};
       mid: makeSoftBloomSprite(28, 0.72, 'rgba(210, 226, 246, 0.20)'),
       near: makeSoftBloomSprite(36, 0.82, 'rgba(218, 232, 248, 0.24)'),
       crystal: makeCrystalSprite(32),
+      wisp: makeWispSprite(),
     };
     return cachedSprites;
   }
@@ -94,6 +115,7 @@ window.LSX = window.LSX || {};
       this.w = width;
       this.h = height;
       this.time = Math.random() * 100;
+      this.density = 1; // 0..1: share of flakes in use (lowered on slow devices)
       this.flakes = [];
       this.wisps = [];
 
@@ -152,7 +174,9 @@ window.LSX = window.LSX || {};
       // Gentle breathing wind gust (calms down and swells organically like real winter wind)
       const gust = 0.72 + Math.sin(this.time * 0.55) * 0.35 + Math.sin(this.time * 1.3) * 0.14;
 
-      for (const f of this.flakes) {
+      const active = Math.ceil(this.flakes.length * this.density);
+      for (let i = 0; i < active; i++) {
+        const f = this.flakes[i];
         f.swayPhase += dtSec * (f.kind === 'far' ? 1.1 : 1.7);
         const driftX = (f.vx * gust) + Math.sin(f.swayPhase) * f.swayAmp;
         const driftY = f.vy * (0.9 + Math.cos(f.swayPhase * 0.8) * 0.12);
@@ -178,33 +202,23 @@ window.LSX = window.LSX || {};
       }
     }
 
-    draw(ctx) {
+    // view (optional): visible world rectangle, flakes outside are skipped
+    draw(ctx, view) {
       const sp = getSprites();
-      ctx.save();
 
       // 1. Curved soft translucent watercolor wind wisps
-      ctx.lineCap = 'round';
       for (const ws of this.wisps) {
-        const y0 = ws.y + Math.sin(ws.phase) * 6;
-        const grad = ctx.createLinearGradient(ws.x, y0, ws.x + ws.len, y0);
-        grad.addColorStop(0, 'rgba(235, 243, 252, 0)');
-        grad.addColorStop(0.35, `rgba(235, 243, 252, ${ws.alpha})`);
-        grad.addColorStop(0.7, `rgba(220, 234, 248, ${ws.alpha * 0.7})`);
-        grad.addColorStop(1, 'rgba(235, 243, 252, 0)');
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = ws.thick;
-        ctx.beginPath();
-        ctx.moveTo(ws.x, y0);
-        ctx.bezierCurveTo(
-          ws.x + ws.len * 0.33, y0 - ws.amp,
-          ws.x + ws.len * 0.66, y0 + ws.amp,
-          ws.x + ws.len, y0 - ws.amp * 0.3
-        );
-        ctx.stroke();
+        if (view && (ws.x > view.x1 || ws.x + ws.len < view.x0)) continue;
+        const h = 64 * (ws.thick / 11);
+        ctx.globalAlpha = ws.alpha;
+        ctx.drawImage(sp.wisp, ws.x, ws.y + Math.sin(ws.phase) * 6 - h / 2, ws.len, h);
       }
 
       // 2. Soft watercolor flakes & delicate rotating crystals
-      for (const f of this.flakes) {
+      const active = Math.ceil(this.flakes.length * this.density);
+      for (let i = 0; i < active; i++) {
+        const f = this.flakes[i];
+        if (view && (f.x < view.x0 - 20 || f.x > view.x1 + 20 || f.y < view.y0 - 20 || f.y > view.y1 + 20)) continue;
         const img = sp[f.kind];
         ctx.globalAlpha = f.alpha;
         if (f.kind === 'crystal') {
@@ -217,8 +231,7 @@ window.LSX = window.LSX || {};
           ctx.drawImage(img, f.x - f.size / 2, f.y - f.size / 2, f.size, f.size);
         }
       }
-
-      ctx.restore();
+      ctx.globalAlpha = 1;
     }
   }
 

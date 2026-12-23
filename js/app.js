@@ -20,6 +20,8 @@
   let returnFromSub = 'menu';
   let hintTimeout = null;
   let lastWinInfo = null;
+  let reloadPending = false;   // A new version is ready: reload as soon as the player is back in the menu
+  let menuSnowRunning = false;
 
   const canvas = document.getElementById('game-canvas');
   const engine = new LSX.ChristmasEngine(canvas, {
@@ -29,8 +31,9 @@
 
   const PORTRAIT_BLOCK_MQ = '(orientation: portrait) and (max-width: 680px), (orientation: portrait) and (hover: none) and (pointer: coarse)';
 
+  const portraitMq = window.matchMedia(PORTRAIT_BLOCK_MQ);
+
   function isOverlayPaused() {
-    const portraitMq = window.matchMedia(PORTRAIT_BLOCK_MQ);
     return (
       portraitMq.matches ||
       !pauseModal.classList.contains('hidden') ||
@@ -61,6 +64,10 @@
       }
       activeChapter = Math.floor(nextIdx / 6);
       renderLevels();
+    }
+    if (name === 'menu') {
+      if (reloadPending) { window.location.reload(); return; }
+      startMenuSnow();
     }
     if (name === 'game') {
       engine.start();
@@ -104,18 +111,24 @@
     return out;
   }
 
+  // Only touch the DOM when something changed: every write repaints the painted HUD
+  function setText(id, text) {
+    const el = document.getElementById(id);
+    if (el && el.textContent !== text) el.textContent = text;
+  }
+
   function updateHud(s) {
     if (!s) return;
     const lang = LSX.storage.get().lang;
     const lv = window.LSX_LEVELS[s.levelId];
-    document.getElementById('game-level-pill').textContent = lv.name[lang] || lv.name.en;
-    document.getElementById('hud-moves').textContent = `${t('hud.moves')}: ${s.moves}`;
-    document.getElementById('hud-cookies-val').textContent = `${s.cookies}`;
-    document.getElementById('hud-moves-mini').textContent = `${t('hud.moves')}: ${s.moves}`;
-    document.getElementById('hud-cookies-mini').textContent = `${s.cookies}`;
-    document.getElementById('hud-gluhwein-label').textContent = t('hud.gluhwein');
+    setText('game-level-pill', lv.name[lang] || lv.name.en);
+    setText('hud-moves', `${t('hud.moves')}: ${s.moves}`);
+    setText('hud-cookies-val', `${s.cookies}`);
+    setText('hud-moves-mini', `${t('hud.moves')}: ${s.moves}`);
+    setText('hud-cookies-mini', `${s.cookies}`);
+    setText('hud-gluhwein-label', t('hud.gluhwein'));
     document.getElementById('hud-gluhwein-fill').style.width = `${(s.gluhwein / 4) * 100}%`;
-    document.getElementById('hud-gluhwein-val').textContent = `${s.gluhwein}/4`;
+    setText('hud-gluhwein-val', `${s.gluhwein}/4`);
     document.getElementById('btn-hud-undo').disabled = s.undoStack.length === 0 || s.won;
 
     // Contextually hide the Glühwein vial when the level has no mulled wine & player is sober
@@ -124,7 +137,7 @@
     if (gluhWrap) gluhWrap.classList.toggle('gluh-empty', !hasGluhwein);
 
     const badge = document.getElementById('drunk-badge');
-    badge.textContent = t('hud.drunkAlert');
+    setText('drunk-badge', t('hud.drunkAlert'));
     badge.classList.toggle('hidden', !s.drunk);
     if (LSX.music && LSX.music.setTipsy) {
       LSX.music.setTipsy(Math.max(0, Math.min(1, (s.gluhwein || 0) / 4)));
@@ -543,7 +556,6 @@
   canvas.addEventListener('pointercancel', () => finishPointer(null));
 
   // Auto-pause in phone/tablet portrait mode
-  const portraitMq = window.matchMedia(PORTRAIT_BLOCK_MQ);
   if (portraitMq.addEventListener) portraitMq.addEventListener('change', syncPauseState);
   window.addEventListener('resize', syncPauseState);
   window.addEventListener('orientationchange', syncPauseState);
@@ -597,11 +609,15 @@
     installBtn.classList.add('hidden');
   });
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+    // First visit: the page is already up to date, so no reload. Updates never interrupt a running level.
+    let hadController = Boolean(navigator.serviceWorker.controller);
     let reloadedForSw = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) { hadController = true; return; }
       if (reloadedForSw) return;
       reloadedForSw = true;
-      window.location.reload();
+      if (activeScreen === 'menu') window.location.reload();
+      else reloadPending = true;
     });
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').then((reg) => {
@@ -610,40 +626,74 @@
     });
   }
 
-  // Gentle 4-frame idle animation for frontal Santa Sanchez on the main menu
-  const menuSantaEl = document.querySelector('.menu-santa');
-  const SANTA_FRONT_FRAMES = [
-    'assets/sprites/santa_front.png',
-    'assets/sprites/santa_front_1.png',
-    'assets/sprites/santa_front_2.png',
-    'assets/sprites/santa_front_3.png',
-  ];
-  SANTA_FRONT_FRAMES.forEach((src) => { const im = new Image(); im.src = src; });
+  // Gentle 4-frame idle animation for frontal Santa Sanchez on the main menu.
+  // The soft shadow is baked in once per frame instead of being re-filtered on every swap.
+  const menuSantaEl = document.getElementById('menu-santa');
+  const menuSantaCtx = menuSantaEl.getContext('2d');
+  const santaFrames = [];
   let santaFrontIdx = 0;
+
+  function drawMenuSanta() {
+    const frame = santaFrames[santaFrontIdx];
+    if (!frame) return;
+    menuSantaCtx.clearRect(0, 0, menuSantaEl.width, menuSantaEl.height);
+    menuSantaCtx.drawImage(frame, 0, 0);
+  }
+
+  [0, 1, 2, 3].forEach((i) => {
+    const src = `assets/sprites/santa_front${i ? `_${i}` : ''}.png`;
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = menuSantaEl.width;
+      c.height = menuSantaEl.height;
+      const cx = c.getContext('2d');
+      cx.shadowColor = 'rgba(8, 12, 24, 0.55)';
+      cx.shadowBlur = 22;
+      cx.shadowOffsetY = 12;
+      cx.drawImage(im, 0, 0, c.width, c.height);
+      santaFrames[i] = c;
+      if (i === santaFrontIdx) drawMenuSanta();
+    };
+    im.src = src;
+  });
   setInterval(() => {
-    if (activeScreen !== 'menu' || !menuSantaEl) return;
-    santaFrontIdx = (santaFrontIdx + 1) % SANTA_FRONT_FRAMES.length;
-    menuSantaEl.src = SANTA_FRONT_FRAMES[santaFrontIdx];
+    if (activeScreen !== 'menu' || document.hidden) return;
+    santaFrontIdx = (santaFrontIdx + 1) % 4;
+    drawMenuSanta();
   }, 280);
 
-  // Animated watercolor snowstorm canvas on the Main Menu
+  // Animated watercolor snowstorm canvas on the Main Menu (30 fps is plenty for drifting snow)
   const menuSnowCanvas = document.getElementById('menu-snow-canvas');
   const menuSnowCtx = menuSnowCanvas ? menuSnowCanvas.getContext('2d') : null;
-  const menuSnow = new LSX.WatercolorSnow(896, 632, 185);
-  let lastSnowTs = performance.now();
+  const menuSnow = new LSX.WatercolorSnow(896, 632, 120);
+  let lastSnowTs = 0;
+  let menuSnowVisible = false;
+
   function animateMenuSnow(now) {
-    const dt = Math.min(now - lastSnowTs, 60) / 1000;
+    if (activeScreen !== 'menu') { menuSnowRunning = false; return; }
+    requestAnimationFrame(animateMenuSnow);
+    if (now - lastSnowTs < 30) return;
+    const dt = Math.min(now - lastSnowTs, 100) / 1000;
     lastSnowTs = now;
-    if (activeScreen === 'menu' && menuSnowCtx) {
-      menuSnowCtx.clearRect(0, 0, 896, 632);
-      if (LSX.storage.get().snow) {
-        menuSnow.update(dt);
-        menuSnow.draw(menuSnowCtx);
-      }
+    const snowOn = LSX.storage.get().snow;
+    if (!snowOn && !menuSnowVisible) return;
+    menuSnowCtx.clearRect(0, 0, 896, 632);
+    menuSnowVisible = snowOn;
+    if (snowOn) {
+      menuSnow.density = engine.snow.density;
+      menuSnow.update(dt);
+      menuSnow.draw(menuSnowCtx);
     }
+  }
+
+  function startMenuSnow() {
+    if (menuSnowRunning || !menuSnowCtx) return;
+    menuSnowRunning = true;
+    lastSnowTs = performance.now();
     requestAnimationFrame(animateMenuSnow);
   }
-  requestAnimationFrame(animateMenuSnow);
+  startMenuSnow();
 
   // Always start muted on every fresh app launch; only the explicit Sound/Unmute button turns audio ON
   LSX.storage.set({ sound: false });

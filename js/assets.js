@@ -19,7 +19,6 @@ window.LSX = window.LSX || {};
     watchdog: 'assets/sprites/watchdog.png',
     house: 'assets/sprites/house.png',
     candycane: 'assets/sprites/candycane.png',
-    tileSnow: 'assets/sprites/tile_snow.png',
     tileRoofDark: 'assets/sprites/tile_roof_dark.png',
     tileBrickWall: 'assets/sprites/tile_brick_wall.png',
     tileIce: 'assets/sprites/tile_ice.png',
@@ -53,9 +52,14 @@ window.LSX = window.LSX || {};
     const tasks = Object.entries(SPRITES).map(([k, src]) =>
       new Promise((resolve) => {
         const img = new Image();
-        img.onload = () => resolve();
+        img.onload = () => {
+          window.LSX.imagesLoaded = (window.LSX.imagesLoaded || 0) + 1; // Tells the engine to refresh its cached background
+          resolve();
+        };
         img.onerror = () => {
           console.warn('Failed to load sprite:', src);
+          // Drawing a broken image throws and would freeze the game loop: use an empty stand-in
+          images[k] = document.createElement('canvas');
           resolve();
         };
         img.src = src;
